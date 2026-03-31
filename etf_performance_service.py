@@ -3,8 +3,9 @@ from fastapi.responses import HTMLResponse
 import pandas as pd
 import numpy as np
 import os
+import re
 import glob
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -142,6 +143,265 @@ def get_top_performers(n: int = 10):
         "top_n": n,
         "etfs": data
     }
+
+def _clean_ticker_for_yf(ticker: str) -> str:
+    """Strip exchange suffixes (e.g. ' US', ' CN') from Bloomberg-style tickers."""
+    ticker = ticker.strip()
+    for suffix in (' US', ' CN', ' LN', ' GY', ' JP', ' HK', ' AU'):
+        if ticker.upper().endswith(suffix):
+            return ticker[: len(ticker) - len(suffix)].strip()
+    return ticker
+
+
+def _fetch_prices_for_changes(holdings_changes: dict) -> dict:
+    """
+    For every (ticker, date) in holdings_changes, fetch two prices via yfinance:
+      - closing price on the change date (or nearest prior trading day)
+      - closing price on the previous business day before that
+    Returns: {(display_ticker, date_str): (price_on_date, price_prev_bday)}
+    All prices are floats or None when unavailable.
+    """
+    import yfinance as yf
+
+    # Collect unique (display_ticker, date_str) pairs
+    ticker_date_pairs = [
+        (change['Ticker'], change['Date'])
+        for changes in holdings_changes.values()
+        for change in changes
+    ]
+    if not ticker_date_pairs:
+        return {}
+
+    # Map display ticker → yfinance ticker
+    unique_display = list({t for t, _ in ticker_date_pairs})
+    yf_map = {t: _clean_ticker_for_yf(t) for t in unique_display}
+    unique_yf = list(set(yf_map.values()))
+
+    all_dates = [datetime.strptime(d, '%Y-%m-%d') for _, d in ticker_date_pairs]
+    start = (min(all_dates) - timedelta(days=10)).strftime('%Y-%m-%d')
+    end = (max(all_dates) + timedelta(days=2)).strftime('%Y-%m-%d')
+
+    try:
+        raw = yf.download(unique_yf, start=start, end=end,
+                          auto_adjust=True, progress=False, threads=True)
+        # raw['Close'] is a DataFrame (multi-ticker) or Series (single ticker)
+        close_block = raw['Close']
+        if isinstance(close_block, pd.Series):
+            close_data = {unique_yf[0]: close_block}
+        else:
+            close_data = {col: close_block[col] for col in close_block.columns}
+    except Exception:
+        return {}
+
+    price_lookup: dict = {}
+    for display_ticker, date_str in ticker_date_pairs:
+        yf_t = yf_map[display_ticker]
+        series = close_data.get(yf_t)
+        if series is None:
+            price_lookup[(display_ticker, date_str)] = (None, None)
+            continue
+        series = series.dropna()
+        target = pd.Timestamp(date_str)
+        on_or_before = series.index[series.index <= target]
+        if on_or_before.empty:
+            price_lookup[(display_ticker, date_str)] = (None, None)
+            continue
+        price_on_date = float(series[on_or_before[-1]])
+        prev_dates = series.index[series.index < on_or_before[-1]]
+        price_prev = float(series[prev_dates[-1]]) if not prev_dates.empty else None
+        price_lookup[(display_ticker, date_str)] = (price_on_date, price_prev)
+
+    return price_lookup
+
+
+def _build_holdings_changes_html(holdings_changes: dict, price_lookup: dict | None = None) -> str:
+    """Build an HTML section with one change table per ETF."""
+    etf_colors = {
+        'BUZZ': '#8e44ad',
+        'GRNY': '#27ae60',
+        'HDGE': '#c0392b',
+        'MMTM': '#2980b9',
+        'MTUM': '#e67e22',
+    }
+    blocks = []
+    for etf_name, changes in holdings_changes.items():
+        color = etf_colors.get(etf_name, '#667eea')
+        if not changes:
+            blocks.append(
+                f'<div class="etf-changes-block">'
+                f'<h4 style="background:{color};">{etf_name}</h4>'
+                f'<p class="no-changes">No holdings changes detected in the last 3 months.</p>'
+                f'</div>'
+            )
+            continue
+        df_changes = pd.DataFrame(changes)
+        # Sort by Date desc, then by Change (Added first), then Ticker
+        df_changes['_sort_change'] = df_changes['Change'].map({'Added': 0, 'Removed': 1})
+        df_changes = df_changes.sort_values(['Date', '_sort_change', 'Ticker'], ascending=[False, True, True])
+        df_changes = df_changes.drop(columns=['_sort_change'])
+        # Build table rows and track success count
+        rows_html = []
+        success_count = 0
+        total_with_prices = 0
+        for _, row in df_changes.iterrows():
+            badge = (
+                '<span class="badge-added">Added</span>'
+                if row['Change'] == 'Added'
+                else '<span class="badge-removed">Removed</span>'
+            )
+            # Price columns
+            if price_lookup is not None:
+                p_date, p_prev = price_lookup.get((row['Ticker'], row['Date']), (None, None))
+                price_date_str = f'${p_date:,.2f}' if p_date is not None else 'N/A'
+                price_prev_str = f'${p_prev:,.2f}' if p_prev is not None else 'N/A'
+                # Colour-code prev close vs change-day close
+                if p_date is not None and p_prev is not None:
+                    if p_date > p_prev:
+                        price_prev_str = f'<span style="color:#2ecc71;">{price_prev_str}</span>'
+                    elif p_date < p_prev:
+                        price_prev_str = f'<span style="color:#e74c3c;">{price_prev_str}</span>'
+                price_cells = f'<td>{price_date_str}</td><td>{price_prev_str}</td>'
+                # Result column: success logic
+                result_cell = ''
+                if p_date is not None and p_prev is not None:
+                    total_with_prices += 1
+                    is_success = (
+                        (row['Change'] == 'Added' and p_prev > p_date) or
+                        (row['Change'] == 'Removed' and p_prev < p_date)
+                    )
+                    if is_success:
+                        success_count += 1
+                        result_cell = '<td><span style="background:#2ecc71;color:white;padding:2px 8px;border-radius:4px;font-weight:bold;">Success</span></td>'
+                    else:
+                        result_cell = '<td></td>'
+                else:
+                    result_cell = '<td></td>'
+            else:
+                price_cells = '<td>N/A</td><td>N/A</td>'
+                result_cell = '<td></td>'
+                total_with_prices = 0
+            rows_html.append(
+                f'<tr><td>{row["Date"]}</td><td><strong>{row["Ticker"]}</strong></td>'
+                f'<td>{badge}</td>{price_cells}{result_cell}</tr>'
+            )
+        success_pct = (success_count / total_with_prices * 100) if total_with_prices > 0 else 0
+        success_label = f'&nbsp;&nbsp;<span style="font-size:0.85em;background:rgba(255,255,255,0.25);padding:2px 10px;border-radius:4px;">Success: {success_pct:.0f}% ({success_count}/{total_with_prices})</span>'
+        table_html = (
+            '<table class="table table-sm table-bordered" style="max-width:900px;">'
+            '<thead class="table-light"><tr>'
+            '<th>Date</th><th>Ticker</th><th>Change</th>'
+            '<th>Close (Change Date)</th><th>Prev Day Close</th><th>Result</th>'
+            '</tr></thead>'
+            '<tbody>' + ''.join(rows_html) + '</tbody>'
+            '</table>'
+        )
+        blocks.append(
+            f'<div class="etf-changes-block">'
+            f'<h4 style="background:{color};">{etf_name} &mdash; {len(changes)} change(s){success_label}</h4>'
+            f'{table_html}'
+            f'</div>'
+        )
+    return '\n'.join(blocks)
+
+
+def get_holdings_changes_for_etfs(months_back=2):
+    """Compute holdings changes for BUZZ, GRNY, HDGE, MMTM, MTUM within the last N months."""
+    cutoff_date = datetime.now() - timedelta(days=months_back * 30)
+
+    def compute_changes(dated_files, ticker_extractor):
+        all_changes = []
+        prev_tickers = None
+        for date, fpath in dated_files:
+            try:
+                tickers = ticker_extractor(fpath)
+            except Exception:
+                continue
+            if prev_tickers is not None:
+                added = sorted(tickers - prev_tickers)
+                removed = sorted(prev_tickers - tickers)
+                for t in added:
+                    all_changes.append({'Date': date.strftime('%Y-%m-%d'), 'Ticker': t, 'Change': 'Added'})
+                for t in removed:
+                    all_changes.append({'Date': date.strftime('%Y-%m-%d'), 'Ticker': t, 'Change': 'Removed'})
+            prev_tickers = tickers
+        return all_changes
+
+    def get_buzz_tickers(fpath):
+        df = pd.read_csv(fpath, skip_blank_lines=True, dtype=str, header=None)
+        # Find the header row that contains 'Ticker'
+        header_row = None
+        for i, row in df.iterrows():
+            vals = [str(v).strip().lower() for v in row.values]
+            if 'ticker' in vals:
+                header_row = i
+                break
+        if header_row is not None:
+            df = pd.read_csv(fpath, skiprows=header_row, dtype=str)
+        ticker_col = next((c for c in df.columns if str(c).strip().lower() == 'ticker'), None)
+        if ticker_col is None:
+            return set()
+        tickers = df[ticker_col].dropna().astype(str).str.strip()
+        tickers = tickers[tickers.str.len() > 0]
+        tickers = tickers[~tickers.str.contains(r'CASH|--|Ticker|Number', na=False, regex=True)]
+        return set(tickers)
+
+    def get_grny_tickers(fpath):
+        df = pd.read_csv(fpath, dtype=str)
+        tickers = df['Ticker'].dropna().astype(str).str.strip()
+        tickers = tickers[(tickers.str.len() > 0) & ~tickers.str.contains(r'CASH|--', na=False, regex=True)]
+        return set(tickers)
+
+    def get_hdge_tickers(fpath):
+        df = pd.read_csv(fpath, dtype=str)
+        tickers = df['Stock Ticker'].dropna().astype(str).str.strip()
+        tickers = tickers[(tickers.str.len() > 0) & ~tickers.str.contains(r'CASH|--', na=False, regex=True)]
+        return set(tickers)
+
+    def get_mmtm_tickers(fpath):
+        # MMTM CSV has 4 header/metadata rows; actual column names are on file line 4
+        df = pd.read_csv(fpath, skiprows=4, dtype=str)
+        ticker_col = next(
+            (c for c in df.columns if str(c).strip().lower() in ('ticker', 'symbol')), None
+        )
+        if ticker_col is None:
+            return set()
+        tickers = df[ticker_col].dropna().astype(str).str.strip()
+        tickers = tickers[(tickers.str.len() > 0) & ~tickers.str.upper().str.contains(r'CASH|--|SECTOR|NAN', na=False, regex=True)]
+        return set(tickers)
+
+    def get_mtum_tickers(fpath):
+        df = pd.read_csv(fpath, dtype=str)
+        ticker_col = df.columns[0]
+        tickers = df[ticker_col].dropna().astype(str).str.strip()
+        tickers = tickers[(tickers.str.len() > 0) & ~tickers.str.contains(r'CASH|--|Ticker', na=False, regex=True)]
+        return set(tickers)
+
+    etf_configs = [
+        ('BUZZ', 'BUZZ_asof_*.csv', r'BUZZ_asof_(\d{8})\.csv', get_buzz_tickers),
+        ('GRNY', 'GRNY_holdings_*.csv', r'GRNY_holdings_(\d{8})\.csv', get_grny_tickers),
+        ('HDGE', 'HDGE_holdings_*.csv', r'HDGE_holdings_(\d{8})\.csv', get_hdge_tickers),
+        ('MMTM', 'MMTM_holdings_*.csv', r'MMTM_holdings_(\d{8})\.csv', get_mmtm_tickers),
+        ('MTUM', 'MTUM_holdings_*_cleaned.csv', r'MTUM_holdings_(\d{8})_cleaned\.csv', get_mtum_tickers),
+    ]
+
+    result = {}
+    for etf_name, glob_pat, date_pat, ticker_extractor in etf_configs:
+        files = glob.glob(os.path.join(OUTPUT_DIR, glob_pat))
+        dated_files = []
+        for f in files:
+            m = re.search(date_pat, os.path.basename(f))
+            if m:
+                try:
+                    d = datetime.strptime(m.group(1), "%Y%m%d")
+                    if d >= cutoff_date:
+                        dated_files.append((d, f))
+                except ValueError:
+                    pass
+        dated_files.sort()
+        result[etf_name] = compute_changes(dated_files, ticker_extractor)
+
+    return result
+
 
 @app.get("/dashboard", response_class=HTMLResponse)
 def dashboard():
@@ -353,15 +613,20 @@ def dashboard():
     avg_1month = df['1_Month_Performance_%'].mean()
     avg_ytd = df['YTD_Performance_%'].mean()
     
-    # Top 5 performers
-    top_5 = df.nlargest(5, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', 'AUM', '1_Week_Performance_%', '1_Month_Performance_%']]
+    # Top 10 performers
+    top_10 = df.nlargest(10, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', 'AUM', '1_Week_Performance_%', '1_Month_Performance_%']]
     
     # Create top performers table HTML
-    top_performers_html = top_5.to_html(index=False, classes='table table-striped', border=0)
+    top_performers_html = top_10.to_html(index=False, classes='table table-striped', border=0)
     
     # Combine all graphs
     all_graphs = '\n'.join(graphs_html)
-    
+
+    # Holdings changes for last 2 months (with per-row close prices)
+    holdings_changes = get_holdings_changes_for_etfs(months_back=3)
+    price_lookup = _fetch_prices_for_changes(holdings_changes)
+    holdings_changes_html = _build_holdings_changes_html(holdings_changes, price_lookup)
+
     html_content = f"""
     <!DOCTYPE html>
     <html>
@@ -408,10 +673,50 @@ def dashboard():
             .table {{
                 background: white;
             }}
+            .table th {{
+                text-align: left;
+            }}
             h2 {{
                 color: #333;
                 margin-top: 30px;
                 margin-bottom: 20px;
+            }}
+            .holdings-section {{
+                background: white;
+                padding: 20px;
+                border-radius: 10px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                margin-bottom: 30px;
+            }}
+            .etf-changes-block {{
+                margin-bottom: 30px;
+            }}
+            .etf-changes-block h4 {{
+                font-size: 1.1em;
+                margin-bottom: 10px;
+                padding: 8px 14px;
+                border-radius: 6px;
+                color: white;
+                background: #667eea;
+                display: inline-block;
+            }}
+            .badge-added {{
+                background-color: #2ecc71;
+                color: white;
+                padding: 2px 8px;
+                border-radius: 4px;
+                font-size: 0.85em;
+            }}
+            .badge-removed {{
+                background-color: #e74c3c;
+                color: white;
+                padding: 2px 8px;
+                border-radius: 4px;
+                font-size: 0.85em;
+            }}
+            .no-changes {{
+                color: #888;
+                font-style: italic;
             }}
         </style>
     </head>
@@ -451,13 +756,18 @@ def dashboard():
             </div>
             
             <div class="graph-container">
-                <h2>📊 Top 5 Performers (1-Week)</h2>
+                <h2>📊 Top 10 Performers (1-Week)</h2>
                 {top_performers_html}
             </div>
             
             <h2>📈 Performance by Group</h2>
             
             {all_graphs}
+
+            <h2>🔄 ETF Holdings Changes (Last 3 Months)</h2>
+            <div class="holdings-section">
+                {holdings_changes_html}
+            </div>
             
             <div class="footer text-center mt-5 mb-3">
                 <p class="text-muted">
@@ -637,11 +947,11 @@ def india_dashboard():
     avg_1month = df['1_Month_Performance_%'].mean()
     avg_ytd = df['YTD_Performance_%'].mean()
 
-    # Top 5 performers
-    top_5 = df.nlargest(5, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', '1_Week_Performance_%', '1_Month_Performance_%']]
+    # Top 10 performers
+    top_10 = df.nlargest(10, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', '1_Week_Performance_%', '1_Month_Performance_%']]
 
     # Create top performers table HTML
-    top_performers_html = top_5.to_html(index=False, classes='table table-striped', border=0)
+    top_performers_html = top_10.to_html(index=False, classes='table table-striped', border=0)
 
     # Combine all graphs
     all_graphs = '\n'.join(graphs_html)
@@ -692,6 +1002,9 @@ def india_dashboard():
             .table {{
                 background: white;
             }}
+            .table th {{
+                text-align: left;
+            }}
             h2 {{
                 color: #333;
                 margin-top: 30px;
@@ -735,7 +1048,7 @@ def india_dashboard():
             </div>
 
             <div class="graph-container">
-                <h2>📊 Top 5 Performers (1-Week)</h2>
+                <h2>📊 Top 10 Performers (1-Week)</h2>
                 {top_performers_html}
             </div>
 

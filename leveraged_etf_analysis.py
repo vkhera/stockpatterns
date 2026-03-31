@@ -161,6 +161,7 @@ SUBSECTOR_ETFS = [
     "XRT",   # SPDR S&P Retail ETF
     "XHB",   # SPDR S&P Homebuilders ETF
     "PEJ",   # Invesco Dynamic Leisure and Entertainment ETF
+    "PBJ",   # Invesco Food and Beverage ETF
     "AWAY",  # ETFMG Travel Tech ETF
     "JETS",  # U.S. Global Jets ETF
     "ONLN",  # ProShares Online Retail ETF

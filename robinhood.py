@@ -31,11 +31,17 @@ def get_latest_news_file():
     """
     pattern = os.path.join(OUTPUT_DIR, "robin-news_*.txt")
     files = glob.glob(pattern)
+    print(f"[NEWS COMPARISON] Searching for previous news files with pattern: {pattern}")
+    print(f"[NEWS COMPARISON] Found {len(files)} news file(s)")
     if files:
         latest_file = max(files, key=os.path.getmtime)
-        print(f"Found previous news file: {latest_file}")
+        file_age_seconds = os.path.getmtime(latest_file)
+        from datetime import datetime
+        file_date = datetime.fromtimestamp(file_age_seconds).strftime('%Y-%m-%d %H:%M:%S')
+        print(f"[NEWS COMPARISON] Using latest news file: {os.path.basename(latest_file)}")
+        print(f"[NEWS COMPARISON] File last modified: {file_date}")
         return latest_file
-    print("No previous news file found. All items will be analyzed.")
+    print("[NEWS COMPARISON] No previous news file found. All items will be analyzed.")
     return None
 
 def parse_previous_news(news_file_path):
@@ -44,31 +50,43 @@ def parse_previous_news(news_file_path):
     Returns a set of (headline, url) tuples for quick lookup.
     """
     if not news_file_path or not os.path.exists(news_file_path):
+        print("[NEWS COMPARISON] No previous news file to parse.")
         return set()
     
     previous_items = set()
+    print(f"[NEWS COMPARISON] Parsing previous news file: {os.path.basename(news_file_path)}")
     try:
         with open(news_file_path, 'r', encoding='utf-8') as f:
             content = f.read()
             # Split by symbol sections
             sections = content.split('='*60)
-            for section in sections:
+            print(f"[NEWS COMPARISON] Found {len(sections)} sections in previous file")
+            
+            items_found = 0
+            for section_idx, section in enumerate(sections):
                 lines = section.strip().split('\n')
                 headline = None
                 url = None
                 for line in lines:
-                    if line.startswith('Headline: '):
-                        headline = line.replace('Headline: ', '').strip()
+                    # Handle lines with [NEW] or [SEEN] markers
+                    if 'Headline: ' in line:
+                        headline = line.split('Headline: ', 1)[1].strip()
                     elif line.startswith('URL: '):
                         url = line.replace('URL: ', '').strip()
                     # When we have both, add to set
                     if headline and url:
                         previous_items.add((headline, url))
+                        items_found += 1
+                        if items_found <= 3:  # Log first 3 items for debugging
+                            print(f"[NEWS COMPARISON] Loaded item {items_found}: '{headline[:60]}...'")
                         headline = None
                         url = None
-        print(f"Loaded {len(previous_items)} previous news items for comparison.")
+        
+        print(f"[NEWS COMPARISON] Successfully loaded {len(previous_items)} unique previous news items")
     except Exception as e:
-        print(f"Error parsing previous news file: {e}")
+        print(f"[NEWS COMPARISON] Error parsing previous news file: {e}")
+        import traceback
+        traceback.print_exc()
     return previous_items
 
 class RobinhoodPortfolio:
@@ -443,11 +461,17 @@ class RobinhoodPortfolio:
             ollama_log = os.path.join(OUTPUT_DIR, f'ollama_news_log_{timestamp}.txt')
         
         # Load previous news items for comparison
+        print("\n" + "="*60)
+        print("NEWS COMPARISON SETUP")
+        print("="*60)
         previous_news_file = get_latest_news_file()
         previous_items = parse_previous_news(previous_news_file)
+        print(f"[NEWS COMPARISON] Ready to compare against {len(previous_items)} previous items")
+        print("="*60 + "\n")
         
         new_items_count = 0
         reused_items_count = 0
+        total_items_checked = 0
         
         with open(news_output, 'w', encoding='utf-8') as f, open(ollama_log, 'w', encoding='utf-8') as logf:
             f.write(f"News Analysis Report - {timestamp}\n")
@@ -486,6 +510,14 @@ class RobinhoodPortfolio:
                     # Check if this is a new item
                     item_key = (headline, url)
                     is_new = item_key not in previous_items
+                    total_items_checked += 1
+                    
+                    # Log comparison details for first few items and all duplicates
+                    if total_items_checked <= 5 or not is_new:
+                        print(f"[NEWS COMPARISON] Item #{total_items_checked} for {symbol}:")
+                        print(f"  Headline: '{headline[:80]}...'")
+                        print(f"  URL: {url[:60]}...")
+                        print(f"  Status: {'NEW - will analyze' if is_new else 'PREVIOUSLY SEEN - skipping analysis'}")
                     
                     # Only analyze sentiment for NEW items
                     if is_new:
@@ -504,11 +536,19 @@ class RobinhoodPortfolio:
             
             # Write summary at the end
             f.write(f"\n\n{'='*60}\nSummary\n{'='*60}\n")
+            f.write(f"Total items checked: {total_items_checked}\n")
             f.write(f"New items analyzed: {new_items_count}\n")
             f.write(f"Previously seen items (not re-analyzed): {reused_items_count}\n")
         
+        print("\n" + "="*60)
+        print("NEWS ANALYSIS COMPLETE")
+        print("="*60)
+        print(f"[NEWS COMPARISON] Total items checked: {total_items_checked}")
+        print(f"[NEWS COMPARISON] New items analyzed: {new_items_count}")
+        print(f"[NEWS COMPARISON] Previously seen (skipped): {reused_items_count}")
+        print(f"[NEWS COMPARISON] Efficiency: {(reused_items_count/total_items_checked*100) if total_items_checked > 0 else 0:.1f}% items skipped")
+        print("="*60 + "\n")
         print(f"News and sentiment analysis written to {news_output}.")
-        print(f"New items analyzed: {new_items_count}, Previously seen: {reused_items_count}")
         print(f"Ollama requests/responses logged in {ollama_log}.")
 
     def analyze_trends(self, holdings_csv=None, trend_output=None, lookback_days=30):
