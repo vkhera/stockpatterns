@@ -105,6 +105,9 @@ SECTOR_ETFS = [
     "IYT",   # iShares Transportation Average ETF
     "OIH",   # VanEck Oil Services ETF
     "UFO",
+    "QQQI",
+    "SPYI",
+    "IGV"
 ]
 
 # Subsector ETFs - More granular industry exposure
@@ -155,7 +158,6 @@ SUBSECTOR_ETFS = [
     "PBW",   # Invesco WilderHill Clean Energy ETF
     "QCLN",  # First Trust NASDAQ Clean Edge Green Energy Index Fund
     "ACES",  # ALPS Clean Energy ETF
-    "GRID",  # First Trust NASDAQ Clean Edge Smart Grid Infrastructure Index Fund
     
     # Consumer Subsectors
     "XRT",   # SPDR S&P Retail ETF
@@ -199,6 +201,31 @@ SUBSECTOR_ETFS = [
     "INDS",  # Pacer Benchmark Industrial Real Estate SCTR ETF
     "REET",  # iShares Global REIT ETF
     "SRVR",  # Pacer Benchmark Data & Infrastructure Real Estate SCTR ETF
+]
+
+# Thematic ETFs - Cross-sector themes and innovation-driven funds
+THEMATIC_ETFS = [
+    "AIQ",   # Global X Artificial Intelligence & Technology ETF
+    "THNQ",  # ROBO Global Artificial Intelligence ETF
+    "IRBO",  # iShares Robotics and Artificial Intelligence Multisector ETF
+    "BUG",   # Global X Cybersecurity ETF
+    "IHAK",  # iShares Cybersecurity and Tech ETF
+    "ARKF",  # ARK Fintech Innovation ETF
+    "IPAY",  # ETFMG Prime Mobile Payments ETF
+    "BKCH",  # Global X Blockchain ETF
+    "LEGR",  # First Trust Indxx Innovative Transaction & Process ETF
+    "CANC",  # Tema Oncology ETF
+    "MSOS",  # AdvisorShares Pure US Cannabis ETF
+    "HERO",  # Global X Video Games & Esports ETF
+    "ESPO",  # VanEck Video Gaming and eSports ETF
+    "BETZ",  # Roundhill Sports Betting & iGaming ETF
+    "KOMP",  # SPDR S&P Kensho New Economies Composite ETF
+    "PBD",   # Invesco Global Clean Energy ETF
+    "BATT",  # Amplify Lithium & Battery Technology ETF
+    "ROKT",  # SPDR S&P Kensho Final Frontiers ETF
+    "GRID",  # First Trust NASDAQ Clean Edge Smart Grid Infrastructure Index Fund
+    "ARKX",  # ARK Space Exploration & Innovation ETF
+    "PRNT",  # 3D Printing ETF
 ]
 
 PERIODS = [
@@ -575,6 +602,12 @@ def analyze_all_etfs():
     # Analyze subsector ETFs
     for etf in SUBSECTOR_ETFS:
         result = analyze_etf(etf, "Subsector")
+        all_results.append(result)
+
+    print("\nAnalyzing Thematic ETFs...")
+    # Analyze thematic ETFs
+    for etf in THEMATIC_ETFS:
+        result = analyze_etf(etf, "Thematic")
         all_results.append(result)
     
     # Create DataFrame and sort

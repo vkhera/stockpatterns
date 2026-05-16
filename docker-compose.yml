@@ -1,0 +1,35 @@
+services:
+  stockpatterns:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vkdocker/etf_analysis:latest
+    container_name: etf_analysis
+
+    # Run in America/New_York so "0 11 * * *" means 11 AM Eastern time.
+    # Change to your local timezone if needed.
+    environment:
+      - TZ=America/New_York
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      # config.json is kept OUTSIDE the image — mounted read-only from this workspace
+      - ./config.json:/app/config.json:ro
+
+      # output CSVs and reports land here in your workspace
+      - ./output:/app/output
+
+      # cron and service logs — mapped so you can inspect them from the host
+      - ./logs:/app/logs
+
+    restart: unless-stopped
+
+    # Health-check verifies the FastAPI service is reachable
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
