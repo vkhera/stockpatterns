@@ -322,7 +322,9 @@ def root():
             "/api/etf-performance/group/{group}": "Get ETF performance data for a specific group",
             "/api/india-etf-performance": "Get all India ETF performance data in JSON format",
             "/api/india-etf-performance/group/{group}": "Get India ETF performance data for a specific group",
-            "/api/db-activity/last-week": "Get added/updated DB record counts for each of the last 7 days",
+            "/api/db-activity/summary": "Row counts for every table in the database",
+            "/api/db-activity/last-week": "Get added/updated DB record counts for etf_holdings_snapshots over the last 7 days",
+            "/api/db-activity/last-week/all": "Last-7-day daily record counts for all tables with timestamp columns",
             "/dashboard": "Interactive HTML dashboard with graphs",
             "/indiadashboard": "Interactive HTML dashboard with graphs for India ETFs",
             "/health": "Health check endpoint"
@@ -1462,6 +1464,106 @@ def india_dashboard():
     """
 
     return html_content
+
+@app.get("/api/db-activity/summary")
+def get_db_activity_summary():
+    """Return row counts for every table in the database."""
+    if mysql is None:
+        raise HTTPException(status_code=503, detail="mysql.connector is not installed")
+
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SHOW TABLES")
+        tables = [row[0] for row in cursor.fetchall()]
+        summary = []
+        for table in tables:
+            cursor.execute(f"SELECT COUNT(*) FROM `{table}`")
+            count = cursor.fetchone()[0]
+            summary.append({"table": table, "row_count": int(count)})
+        return {"database": conn.database, "tables": summary}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to read DB summary: {exc}")
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# Tables that have timestamp columns we can use for activity tracking
+_ACTIVITY_TABLES = [
+    {"table": "etf_analysis_results",               "ts_col": "created_at"},
+    {"table": "etf_holdings_snapshots",             "ts_col": "created_at"},
+    {"table": "holdings",                           "ts_col": "created_at"},
+    {"table": "indian_equity_52_week_high_summary", "ts_col": "analysis_date"},
+    {"table": "indian_equity_52_week_highs",        "ts_col": "created_at"},
+    {"table": "indian_etf_analysis_results",        "ts_col": "created_at"},
+    {"table": "llm_response_record",                "ts_col": "created_at"},
+    {"table": "robinhood_holdings",                 "ts_col": "created_at"},
+]
+
+
+@app.get("/api/db-activity/last-week/all")
+def get_db_activity_last_week_all():
+    """Return last-7-day daily record counts for every table that has a timestamp column."""
+    if mysql is None:
+        raise HTTPException(status_code=503, detail="mysql.connector is not installed")
+
+    end_date = datetime.now().date() + timedelta(days=1)
+    start_date = end_date - timedelta(days=DB_ACTIVITY_DAYS)
+    start_ts = datetime.combine(start_date, datetime.min.time())
+    end_ts = datetime.combine(end_date, datetime.min.time())
+
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor()
+    try:
+        results = []
+        for entry in _ACTIVITY_TABLES:
+            table = entry["table"]
+            ts_col = entry["ts_col"]
+
+            if not _table_exists(cursor, table):
+                results.append({
+                    "table": table,
+                    "ts_column": ts_col,
+                    "total_added": 0,
+                    "daily": _build_zero_filled_daily_series(start_date, DB_ACTIVITY_DAYS, {}, {}),
+                    "note": "table does not exist",
+                })
+                continue
+
+            if not _column_exists(cursor, table, ts_col):
+                results.append({
+                    "table": table,
+                    "ts_column": ts_col,
+                    "total_added": 0,
+                    "daily": _build_zero_filled_daily_series(start_date, DB_ACTIVITY_DAYS, {}, {}),
+                    "note": f"column '{ts_col}' not found",
+                })
+                continue
+
+            added_map = _fetch_daily_count_map(cursor, table, ts_col, start_ts, end_ts)
+            series = _build_zero_filled_daily_series(start_date, DB_ACTIVITY_DAYS, added_map, {})
+            results.append({
+                "table": table,
+                "ts_column": ts_col,
+                "total_added": sum(item["added"] for item in series),
+                "daily": series,
+            })
+
+        return {
+            "window_days": DB_ACTIVITY_DAYS,
+            "window_start": start_date.isoformat(),
+            "window_end": (end_date - timedelta(days=1)).isoformat(),
+            "tables": results,
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to read DB activity: {exc}")
+    finally:
+        cursor.close()
+        conn.close()
+
 
 if __name__ == "__main__":
     import uvicorn
