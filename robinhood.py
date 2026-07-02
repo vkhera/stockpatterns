@@ -99,7 +99,29 @@ class RobinhoodPortfolio:
         self.password = fernet.decrypt(config['password'].encode()).decode()
 
     def login(self):
-        login = r.robinhood.authentication.login(self.username, self.password)
+        # Persist device token so Robinhood recognises this machine across sessions.
+        # Without this, a new random token is generated each run, triggering a new
+        # device-approval challenge every time the access token expires.
+        import robin_stocks.robinhood.authentication as _rh_auth
+        _token_dir = os.path.join(os.path.expanduser('~'), '.tokens')
+        os.makedirs(_token_dir, exist_ok=True)
+        _token_file = os.path.join(_token_dir, 'robinhood_device_token.txt')
+        if os.path.exists(_token_file):
+            with open(_token_file, 'r') as _f:
+                _fixed_token = _f.read().strip()
+        else:
+            _fixed_token = _rh_auth.generate_device_token()
+            with open(_token_file, 'w') as _f:
+                _f.write(_fixed_token)
+        _rh_auth.generate_device_token = lambda: _fixed_token
+
+        login = r.robinhood.authentication.login(
+            self.username,
+            self.password,
+            expiresIn=86400,
+            scope='internal',
+            store_session=True,
+        )
         if not login.get('access_token'):
             raise Exception('Login failed. Please check your credentials.')
         return login
@@ -372,6 +394,7 @@ class RobinhoodPortfolio:
         import csv as pycsv
         from collections import Counter
         if models is None:
+          #  models = ["gemma4:26b"]
             models = ["gemma3:1b", "mistral:7b", "llama3.2:latest"]
           #  models = ["gemma3:1b", "mistral:7b", "llama3.2:latest","gemma3n:latest","gpt-oss:20b"]
         prompt = f"Analyze the following news for sentiment (positive, negative, neutral) for the stock {symbol}. Respond with one word: positive, negative, or neutral.\nNews: {headline} {summary}"

@@ -11,9 +11,243 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import plotly.express as px
 
+try:
+    import mysql.connector
+except Exception:
+    mysql = None
+
+from UpdateMySqlDB import load_db_config
+
 app = FastAPI(title="ETF Performance Service", version="1.0.0")
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output')
+
+ETF_DB_TABLE = "etf_analysis_results"
+ETF_ANALYSIS_TYPE = "comprehensive"
+INDIA_ETF_DB_TABLE = "indian_etf_analysis_results"
+INDIA_ETF_ANALYSIS_TYPE = "indian_etf_performance"
+HOLDINGS_SNAPSHOT_TABLE = "etf_holdings_snapshots"
+DB_ACTIVITY_DAYS = 7
+
+
+def _table_exists(cursor, table_name):
+    cursor.execute(
+        """
+        SELECT COUNT(*)
+        FROM INFORMATION_SCHEMA.TABLES
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = %s
+        """,
+        (table_name,),
+    )
+    row = cursor.fetchone()
+    return bool(row and row[0] > 0)
+
+
+def _column_exists(cursor, table_name, column_name):
+    cursor.execute(
+        """
+        SELECT COUNT(*)
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = %s
+          AND COLUMN_NAME = %s
+        """,
+        (table_name, column_name),
+    )
+    row = cursor.fetchone()
+    return bool(row and row[0] > 0)
+
+
+def _fetch_daily_count_map(cursor, table_name, timestamp_column, start_ts, end_ts):
+    query = f"""
+        SELECT DATE({timestamp_column}) AS activity_day, COUNT(*) AS record_count
+        FROM {table_name}
+        WHERE {timestamp_column} >= %s
+          AND {timestamp_column} < %s
+        GROUP BY DATE({timestamp_column})
+    """
+    cursor.execute(query, (start_ts, end_ts))
+    rows = cursor.fetchall()
+    daily_map = {}
+    for row in rows:
+        day = row[0]
+        count = row[1]
+        if day is not None:
+            daily_map[day.isoformat()] = int(count or 0)
+    return daily_map
+
+
+def _build_zero_filled_daily_series(start_date, days, added_map, updated_map):
+    series = []
+    for offset in range(days):
+        day = (start_date + timedelta(days=offset)).isoformat()
+        series.append(
+            {
+                "date": day,
+                "added": int(added_map.get(day, 0)),
+                "updated": int(updated_map.get(day, 0)),
+            }
+        )
+    return series
+
+
+def _safe_parse_ddmmyyyy(value):
+    try:
+        return datetime.strptime(value, "%d%m%Y")
+    except Exception:
+        return None
+
+
+def _extract_file_date_str(file_path, prefix):
+    base = os.path.basename(file_path)
+    date_str = base.replace(prefix, "").replace(".csv", "")
+    return date_str
+
+
+def _load_latest_csv_dataset(file_finder, prefix):
+    latest_file = file_finder()
+    if not latest_file:
+        return None
+
+    df = pd.read_csv(latest_file)
+    file_date_str = _extract_file_date_str(latest_file, prefix)
+    parsed_date = _safe_parse_ddmmyyyy(file_date_str)
+    if parsed_date is None:
+        parsed_date = datetime.fromtimestamp(os.path.getmtime(latest_file))
+        file_date_str = parsed_date.strftime("%d%m%Y")
+
+    source = {
+        "type": "csv",
+        "name": os.path.basename(latest_file),
+        "detail": latest_file,
+        "date": parsed_date,
+        "date_str": file_date_str,
+    }
+    return df, source
+
+
+def _load_latest_db_dataset(table_name, analysis_type):
+    if mysql is None:
+        return None
+
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            f"SELECT MAX(run_timestamp) FROM {table_name} WHERE analysis_type = %s",
+            (analysis_type,),
+        )
+        latest_run = cursor.fetchone()[0]
+        if latest_run is None:
+            return None
+
+        cursor.execute(
+            f"SELECT data_json FROM {table_name} WHERE analysis_type = %s AND run_timestamp = %s",
+            (analysis_type, latest_run),
+        )
+        rows = cursor.fetchall()
+        decoded_rows = []
+        for row in rows:
+            try:
+                payload = json.loads(row[0])
+                if isinstance(payload, dict):
+                    decoded_rows.append(payload)
+                elif isinstance(payload, list):
+                    decoded_rows.extend(payload)
+            except Exception:
+                continue
+
+        if not decoded_rows:
+            return None
+
+        source = {
+            "type": "db",
+            "name": table_name,
+            "detail": f"table={table_name}, analysis_type={analysis_type}",
+            "date": latest_run,
+            "date_str": latest_run.strftime("%d%m%Y"),
+            "run_timestamp": latest_run.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        return pd.DataFrame(decoded_rows), source
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def _normalize_etf_dataframe(df):
+    numeric_cols = [
+        "1_Week_Performance_%",
+        "1_Month_Performance_%",
+        "6_Month_Performance_%",
+        "YTD_Performance_%",
+        "AUM_Billions",
+        "Risk_StdDev_%",
+    ]
+    for col in numeric_cols:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+    return df
+
+
+def _json_safe_records(df):
+    """Convert dataframe rows to JSON-safe records (NaN/Inf -> None)."""
+    safe_df = df.replace([np.inf, -np.inf], np.nan)
+    safe_df = safe_df.astype(object).where(pd.notna(safe_df), None)
+    return safe_df.to_dict(orient='records')
+
+
+def _print_source_selection(dataset_name, source):
+    if source["type"] == "csv":
+        print(
+            f"[Data Source] {dataset_name}: CSV file='{source['name']}' "
+            f"(date={source['date_str']})"
+        )
+    else:
+        print(
+            f"[Data Source] {dataset_name}: MySQL {source['detail']} "
+            f"(run_timestamp={source['run_timestamp']})"
+        )
+
+
+def _public_source_metadata(source):
+    if source["type"] == "csv":
+        return {
+            "type": "csv",
+            "file": source.get("name"),
+            "date": source.get("date_str"),
+        }
+    return {
+        "type": "mysql",
+        "table": source.get("name"),
+        "analysis": source.get("detail"),
+        "run_timestamp": source.get("run_timestamp"),
+        "date": source.get("date_str"),
+    }
+
+
+def _select_latest_dataset(dataset_name, csv_data, db_data):
+    if csv_data and db_data:
+        csv_df, csv_source = csv_data
+        db_df, db_source = db_data
+        if csv_source["date"] > db_source["date"]:
+            _print_source_selection(dataset_name, csv_source)
+            return _normalize_etf_dataframe(csv_df), csv_source["date_str"], _public_source_metadata(csv_source)
+        _print_source_selection(dataset_name, db_source)
+        return _normalize_etf_dataframe(db_df), db_source["date_str"], _public_source_metadata(db_source)
+
+    if csv_data:
+        csv_df, csv_source = csv_data
+        _print_source_selection(dataset_name, csv_source)
+        return _normalize_etf_dataframe(csv_df), csv_source["date_str"], _public_source_metadata(csv_source)
+
+    if db_data:
+        db_df, db_source = db_data
+        _print_source_selection(dataset_name, db_source)
+        return _normalize_etf_dataframe(db_df), db_source["date_str"], _public_source_metadata(db_source)
+
+    raise HTTPException(status_code=404, detail=f"No {dataset_name} data found in CSV or MySQL")
 
 def get_latest_etf_performance_file():
     """Find the latest recent-etf-performance-{ddmmyyyy}.csv file"""
@@ -40,31 +274,41 @@ def get_latest_india_etf_performance_file():
     return latest_file
 
 def load_etf_data():
-    """Load the latest ETF performance data"""
-    latest_file = get_latest_etf_performance_file()
-    
-    if not latest_file:
-        raise HTTPException(status_code=404, detail="No ETF performance data found")
-    
+    """Load ETF performance data from latest CSV or DB based on freshness."""
     try:
-        df = pd.read_csv(latest_file)
-        file_date = os.path.basename(latest_file).replace("recent-etf-performance-", "").replace(".csv", "")
-        return df, file_date
+        csv_data = _load_latest_csv_dataset(get_latest_etf_performance_file, "recent-etf-performance-")
+    except Exception as exc:
+        print(f"[Data Source] ETF performance CSV load error: {exc}")
+        csv_data = None
+
+    try:
+        db_data = _load_latest_db_dataset(ETF_DB_TABLE, ETF_ANALYSIS_TYPE)
+    except Exception as exc:
+        print(f"[Data Source] ETF performance DB load error from table={ETF_DB_TABLE}: {exc}")
+        db_data = None
+
+    try:
+        return _select_latest_dataset("ETF performance", csv_data, db_data)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error reading data: {str(e)}")
 
 
 def load_india_etf_data():
-    """Load the latest India ETF performance data"""
-    latest_file = get_latest_india_etf_performance_file()
-
-    if not latest_file:
-        raise HTTPException(status_code=404, detail="No India ETF performance data found")
+    """Load India ETF performance data from latest CSV or DB based on freshness."""
+    try:
+        csv_data = _load_latest_csv_dataset(get_latest_india_etf_performance_file, "india_etf_performance_")
+    except Exception as exc:
+        print(f"[Data Source] India ETF CSV load error: {exc}")
+        csv_data = None
 
     try:
-        df = pd.read_csv(latest_file)
-        file_date = os.path.basename(latest_file).replace("india_etf_performance_", "").replace(".csv", "")
-        return df, file_date
+        db_data = _load_latest_db_dataset(INDIA_ETF_DB_TABLE, INDIA_ETF_ANALYSIS_TYPE)
+    except Exception as exc:
+        print(f"[Data Source] India ETF DB load error from table={INDIA_ETF_DB_TABLE}: {exc}")
+        db_data = None
+
+    try:
+        return _select_latest_dataset("India ETF performance", csv_data, db_data)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error reading data: {str(e)}")
 
@@ -76,31 +320,122 @@ def root():
         "endpoints": {
             "/api/etf-performance": "Get all ETF performance data in JSON format",
             "/api/etf-performance/group/{group}": "Get ETF performance data for a specific group",
+            "/api/india-etf-performance": "Get all India ETF performance data in JSON format",
+            "/api/india-etf-performance/group/{group}": "Get India ETF performance data for a specific group",
+            "/api/db-activity/last-week": "Get added/updated DB record counts for each of the last 7 days",
             "/dashboard": "Interactive HTML dashboard with graphs",
+            "/indiadashboard": "Interactive HTML dashboard with graphs for India ETFs",
             "/health": "Health check endpoint"
         }
     }
+
+
+@app.get("/api/db-activity/last-week")
+def get_db_activity_last_week():
+    """Get daily added/updated DB record counts for the last 7 days."""
+    if mysql is None:
+        raise HTTPException(status_code=503, detail="mysql.connector is not installed")
+
+    end_date = datetime.now().date() + timedelta(days=1)
+    start_date = end_date - timedelta(days=DB_ACTIVITY_DAYS)
+    start_ts = datetime.combine(start_date, datetime.min.time())
+    end_ts = datetime.combine(end_date, datetime.min.time())
+
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor()
+    try:
+        if not _table_exists(cursor, HOLDINGS_SNAPSHOT_TABLE):
+            series = _build_zero_filled_daily_series(
+                start_date,
+                DB_ACTIVITY_DAYS,
+                added_map={},
+                updated_map={},
+            )
+            return {
+                "table": HOLDINGS_SNAPSHOT_TABLE,
+                "window_days": DB_ACTIVITY_DAYS,
+                "window_start": start_date.isoformat(),
+                "window_end": (end_date - timedelta(days=1)).isoformat(),
+                "updated_column": None,
+                "updated_supported": False,
+                "total_added": 0,
+                "total_updated": 0,
+                "daily": series,
+                "note": f"Table '{HOLDINGS_SNAPSHOT_TABLE}' does not exist in the configured database.",
+            }
+
+        added_map = _fetch_daily_count_map(
+            cursor,
+            HOLDINGS_SNAPSHOT_TABLE,
+            "created_at",
+            start_ts,
+            end_ts,
+        )
+
+        updated_column = "updated_at" if _column_exists(cursor, HOLDINGS_SNAPSHOT_TABLE, "updated_at") else None
+        updated_map = {}
+        if updated_column:
+            updated_map = _fetch_daily_count_map(
+                cursor,
+                HOLDINGS_SNAPSHOT_TABLE,
+                updated_column,
+                start_ts,
+                end_ts,
+            )
+
+        series = _build_zero_filled_daily_series(
+            start_date,
+            DB_ACTIVITY_DAYS,
+            added_map=added_map,
+            updated_map=updated_map,
+        )
+
+        return {
+            "table": HOLDINGS_SNAPSHOT_TABLE,
+            "window_days": DB_ACTIVITY_DAYS,
+            "window_start": start_date.isoformat(),
+            "window_end": (end_date - timedelta(days=1)).isoformat(),
+            "updated_column": updated_column,
+            "updated_supported": bool(updated_column),
+            "total_added": sum(item["added"] for item in series),
+            "total_updated": sum(item["updated"] for item in series),
+            "daily": series,
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to read DB activity: {exc}")
+    finally:
+        cursor.close()
+        conn.close()
 
 @app.get("/health")
 def health_check():
     """Health check endpoint"""
     latest_file = get_latest_etf_performance_file()
+    source = None
+    try:
+        _, _, source = load_etf_data()
+    except Exception:
+        source = None
+
     return {
         "status": "healthy",
         "latest_file": os.path.basename(latest_file) if latest_file else None,
+        "data_source": source,
         "timestamp": datetime.now().isoformat()
     }
 
 @app.get("/api/etf-performance")
 def get_etf_performance():
     """Get all ETF performance data in JSON format"""
-    df, file_date = load_etf_data()
+    df, file_date, source = load_etf_data()
     
     # Convert DataFrame to JSON-friendly format
-    data = df.to_dict(orient='records')
+    data = _json_safe_records(df)
     
     return {
         "data_date": file_date,
+        "data_source": source,
         "total_etfs": len(data),
         "groups": df['Group'].unique().tolist(),
         "etfs": data
@@ -109,7 +444,7 @@ def get_etf_performance():
 @app.get("/api/etf-performance/group/{group}")
 def get_etf_performance_by_group(group: str):
     """Get ETF performance data for a specific group"""
-    df, file_date = load_etf_data()
+    df, file_date, source = load_etf_data()
     
     # Filter by group (case-insensitive)
     group_data = df[df['Group'].str.lower() == group.lower()]
@@ -120,10 +455,11 @@ def get_etf_performance_by_group(group: str):
             detail=f"Group '{group}' not found. Available groups: {df['Group'].unique().tolist()}"
         )
     
-    data = group_data.to_dict(orient='records')
+    data = _json_safe_records(group_data)
     
     return {
         "data_date": file_date,
+        "data_source": source,
         "group": group,
         "total_etfs": len(data),
         "etfs": data
@@ -132,14 +468,71 @@ def get_etf_performance_by_group(group: str):
 @app.get("/api/etf-performance/top/{n}")
 def get_top_performers(n: int = 10):
     """Get top N performers by 1-week performance"""
-    df, file_date = load_etf_data()
+    df, file_date, source = load_etf_data()
     
     # Sort by 1-week performance and get top N
     top_etfs = df.nlargest(n, '1_Week_Performance_%')
-    data = top_etfs.to_dict(orient='records')
+    data = _json_safe_records(top_etfs)
     
     return {
         "data_date": file_date,
+        "data_source": source,
+        "top_n": n,
+        "etfs": data
+    }
+
+
+@app.get("/api/india-etf-performance")
+def get_india_etf_performance():
+    """Get all India ETF performance data in JSON format"""
+    df, file_date, source = load_india_etf_data()
+
+    data = _json_safe_records(df)
+
+    return {
+        "data_date": file_date,
+        "data_source": source,
+        "total_etfs": len(data),
+        "groups": df['Group'].unique().tolist(),
+        "etfs": data
+    }
+
+
+@app.get("/api/india-etf-performance/group/{group}")
+def get_india_etf_performance_by_group(group: str):
+    """Get India ETF performance data for a specific group"""
+    df, file_date, source = load_india_etf_data()
+
+    group_data = df[df['Group'].str.lower() == group.lower()]
+
+    if group_data.empty:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Group '{group}' not found. Available groups: {df['Group'].unique().tolist()}"
+        )
+
+    data = _json_safe_records(group_data)
+
+    return {
+        "data_date": file_date,
+        "data_source": source,
+        "group": group,
+        "total_etfs": len(data),
+        "etfs": data
+    }
+
+
+@app.get("/api/india-etf-performance/top/{n}")
+def get_india_top_performers(n: int = 10):
+    """Get top N India ETF performers by 1-week performance"""
+    df, file_date, source = load_india_etf_data()
+
+    top_etfs = df.nlargest(n, '1_Week_Performance_%')
+    data = _json_safe_records(top_etfs)
+
+    return {
+        "data_date": file_date,
+        "data_source": source,
         "top_n": n,
         "etfs": data
     }
@@ -407,7 +800,7 @@ def get_holdings_changes_for_etfs(months_back=2):
 def dashboard():
     """Interactive HTML dashboard with graphs by group"""
     try:
-        df, file_date = load_etf_data()
+        df, file_date, _ = load_etf_data()
     except HTTPException as e:
         return f"<html><body><h1>Error: {e.detail}</h1></body></html>"
     
@@ -788,7 +1181,7 @@ def dashboard():
 def india_dashboard():
     """Interactive HTML dashboard for India ETF data"""
     try:
-        df, file_date = load_india_etf_data()
+        df, file_date, _ = load_india_etf_data()
     except HTTPException as e:
         return f"<html><body><h1>Error: {e.detail}</h1></body></html>"
 

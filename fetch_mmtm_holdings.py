@@ -1,14 +1,61 @@
 import os
 import re
 import glob
+import argparse
 import requests
 import pandas as pd
 from datetime import datetime
+from holdings_persistence import (
+    persist_holdings_with_fallback,
+    print_persistence_summary,
+    resolve_persist_mode,
+)
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 MMTM_URL = "https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-mmtm.xlsx"
+HOLDINGS_DB_TABLE = "etf_holdings_snapshots"
+PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "mmtm_holdings_pending_db.csv")
+
+
+def extract_snapshot_date_from_filename(path):
+    m = re.search(r"(\d{8})", os.path.basename(path))
+    if m:
+        return datetime.strptime(m.group(1), "%Y%m%d").strftime("%Y-%m-%d")
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def persist_mmtm_snapshot(df, source_path, persist_mode="auto"):
+    if df is None or df.empty:
+        print("MMTM cleaned holdings are empty. Skipping persistence.")
+        return None
+
+    snapshot_date = extract_snapshot_date_from_filename(source_path)
+    return persist_holdings_with_fallback(
+        df=df,
+        etf_symbol="MMTM",
+        snapshot_date=snapshot_date,
+        source_file=os.path.basename(source_path),
+        pending_csv_path=PENDING_DB_CSV,
+        persist_mode=persist_mode,
+        table_name=HOLDINGS_DB_TABLE,
+    )
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Fetch MMTM holdings with MySQL+CSV fallback persistence")
+    parser.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Persist to MySQL only (no fallback queue updates on DB failure)",
+    )
+    parser.add_argument(
+        "--csv-only",
+        action="store_true",
+        help="Do not attempt MySQL; queue records locally for later DB sync",
+    )
+    return parser.parse_args()
 
 def download_mmtm_xlsx():
     resp = requests.get(MMTM_URL, timeout=30)
@@ -162,6 +209,9 @@ def record_etf_change(old_file, new_file, added, removed, note=None):
     print(f"Changes appended to {path}")
 
 if __name__ == "__main__":
+    args = parse_args()
+    persist_mode = resolve_persist_mode(args)
+
     try:
         xlsx = download_mmtm_xlsx()
     except Exception as e:
@@ -169,6 +219,8 @@ if __name__ == "__main__":
     else:
         try:
             csv_path, df = clean_mmtm_xlsx(xlsx)
+            persist_stats = persist_mmtm_snapshot(df, csv_path, persist_mode=persist_mode)
+            print_persistence_summary(persist_stats)
         except Exception as e:
             print("Error cleaning MMTM XLSX:", e)
         # compare latest two dated CSVs and record changes

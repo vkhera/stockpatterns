@@ -3,7 +3,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: vkdocker/etf_analysis:latest
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.11-slim-bookworm}
+        INSTALL_PLAYWRIGHT: ${INSTALL_PLAYWRIGHT:-false}
+    image: ${ETF_IMAGE_NAME:-vkdocker/etf_analysis}:${ETF_IMAGE_TAG:-2026.07.01}
+    platform: ${DOCKER_PLATFORM:-linux/amd64}
     container_name: etf_analysis
 
     # Run in America/New_York so "0 11 * * *" means 11 AM Eastern time.
@@ -16,13 +20,16 @@ services:
 
     volumes:
       # config.json is kept OUTSIDE the image — mounted read-only from this workspace
-      - ./config.json:/app/config.json:ro
+      - ${SP_CONFIG_PATH:-./config.json}:/app/config.json:ro
+
+      # Optional: mount Merrill credentials only when those scripts are used
+      # - ${SP_ML_CONFIG_PATH:-./ml.json}:/app/ml.json:ro
 
       # output CSVs and reports land here in your workspace
-      - ./output:/app/output
+      - ${SP_OUTPUT_PATH:-./output}:/app/output
 
       # cron and service logs — mapped so you can inspect them from the host
-      - ./logs:/app/logs
+      - ${SP_LOGS_PATH:-./logs}:/app/logs
 
     restart: unless-stopped
 

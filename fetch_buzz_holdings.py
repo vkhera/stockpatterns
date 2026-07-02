@@ -4,15 +4,30 @@ import io
 import re
 import glob
 import os
+import argparse
 from datetime import datetime
 import fetch_grny_holdings
 import fetch_hdge_holdings
 import fetch_mtum_holdings
 import fetch_mmtm_holdings
 import etf_change_logger
+from holdings_persistence import (
+    persist_holdings_with_fallback,
+    print_persistence_summary,
+    resolve_persist_mode,
+)
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+HOLDINGS_DB_TABLE = "etf_holdings_snapshots"
+PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "buzz_holdings_pending_db.csv")
+
+
+def extract_snapshot_date_from_filename(path):
+    m = re.search(r"(\d{8})", os.path.basename(path))
+    if m:
+        return datetime.strptime(m.group(1), "%Y%m%d").strftime("%Y-%m-%d")
+    return datetime.now().strftime("%Y-%m-%d")
 
 def fetch_buzz_holdings():
     excel_url = "https://www.vaneck.com/us/en/investments/social-sentiment-etf-buzz/downloads/holdings/"
@@ -40,6 +55,7 @@ def fetch_buzz_holdings():
     csv_path = os.path.join(OUTPUT_DIR, csv_filename)
     df.to_csv(csv_path, index=False)
     print(f"BUZZ ETF holdings CSV saved to {csv_path}")
+    return csv_path
 
 def get_sorted_buzz_csvs():
     files = glob.glob(os.path.join(OUTPUT_DIR, "BUZZ_asof_*.csv"))
@@ -62,6 +78,44 @@ def clean_holdings_df(df, source_file):
     df = df[~df['Ticker'].str.contains('--', na=False)]
     df['Ticker'] = df['Ticker'].astype(str).str.strip()
     return df
+
+
+def persist_buzz_snapshot(csv_path, persist_mode="auto"):
+    try:
+        df = pd.read_csv(csv_path, skip_blank_lines=True, dtype=str)
+        df = clean_holdings_df(df, csv_path)
+        if df.empty:
+            print("BUZZ cleaned holdings are empty. Skipping persistence.")
+            return None
+
+        snapshot_date = extract_snapshot_date_from_filename(csv_path)
+        return persist_holdings_with_fallback(
+            df=df,
+            etf_symbol="BUZZ",
+            snapshot_date=snapshot_date,
+            source_file=os.path.basename(csv_path),
+            pending_csv_path=PENDING_DB_CSV,
+            persist_mode=persist_mode,
+            table_name=HOLDINGS_DB_TABLE,
+        )
+    except Exception as exc:
+        print(f"Failed to persist BUZZ snapshot: {exc}")
+        return None
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Fetch BUZZ holdings with MySQL+CSV fallback persistence")
+    parser.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Persist to MySQL only (no fallback queue updates on DB failure)",
+    )
+    parser.add_argument(
+        "--csv-only",
+        action="store_true",
+        help="Do not attempt MySQL; queue records locally for later DB sync",
+    )
+    return parser.parse_args()
 
 def compare_holdings():
     files = get_sorted_buzz_csvs()
@@ -124,10 +178,15 @@ def record_etf_change(old_file, new_file, added, removed, note=None):
     print(f"Changes appended to {path}")
 
 if __name__ == "__main__":
+    args = parse_args()
+    persist_mode = resolve_persist_mode(args)
+
     print("\n" + "="*60)
     print("=== BUZZ ETF Holdings Download ===")
     print("="*60)
-    fetch_buzz_holdings()
+    buzz_csv_path = fetch_buzz_holdings()
+    buzz_persist_stats = persist_buzz_snapshot(buzz_csv_path, persist_mode=persist_mode)
+    print_persistence_summary(buzz_persist_stats)
     compare_holdings()
     
     print("\n" + "="*60)
@@ -140,6 +199,9 @@ if __name__ == "__main__":
         if result:
             print(f"\n=== Download Completed Successfully ===")
             print(f"File saved to: {result}")
+
+            grny_persist_stats = fetch_grny_holdings.persist_grny_snapshot(result, persist_mode=persist_mode)
+            print_persistence_summary(grny_persist_stats)
             
             # Compare with previous version
             print("\n=== Comparing GRNY Holdings ===")
@@ -151,6 +213,9 @@ if __name__ == "__main__":
             
             if result:
                 print(f"File found and moved to: {result}")
+
+                grny_persist_stats = fetch_grny_holdings.persist_grny_snapshot(result, persist_mode=persist_mode)
+                print_persistence_summary(grny_persist_stats)
                 
                 # Compare with previous version
                 print("\n=== Comparing GRNY Holdings ===")
@@ -166,7 +231,9 @@ if __name__ == "__main__":
     print("="*60)
     
     try:
-        fetch_hdge_holdings.fetch_hdge_holdings()
+        hdge_csv_path = fetch_hdge_holdings.fetch_hdge_holdings()
+        hdge_persist_stats = fetch_hdge_holdings.persist_hdge_snapshot(hdge_csv_path, persist_mode=persist_mode)
+        print_persistence_summary(hdge_persist_stats)
         fetch_hdge_holdings.compare_holdings()
     except Exception as e:
         print(f"Fatal error during HDGE download: {e}")
@@ -178,7 +245,10 @@ if __name__ == "__main__":
     try:
         raw_path = fetch_mtum_holdings.download_mtum_csv()
         if raw_path:
-            fetch_mtum_holdings.clean_mtum_df(raw_path)
+            cleaned_path, cleaned_df = fetch_mtum_holdings.clean_mtum_df(raw_path)
+            source_for_date = cleaned_path if cleaned_path else raw_path
+            mtum_persist_stats = fetch_mtum_holdings.persist_mtum_snapshot(cleaned_df, source_for_date, persist_mode=persist_mode)
+            print_persistence_summary(mtum_persist_stats)
             fetch_mtum_holdings.compare_latest_vs_previous()
     except Exception as e:
         print(f"Fatal error during MTUM download: {e}")
@@ -190,7 +260,9 @@ if __name__ == "__main__":
     try:
         xlsx_path = fetch_mmtm_holdings.download_mmtm_xlsx()
         if xlsx_path:
-            fetch_mmtm_holdings.clean_mmtm_xlsx(xlsx_path)
+            mmtm_csv_path, mmtm_df = fetch_mmtm_holdings.clean_mmtm_xlsx(xlsx_path)
+            mmtm_persist_stats = fetch_mmtm_holdings.persist_mmtm_snapshot(mmtm_df, mmtm_csv_path, persist_mode=persist_mode)
+            print_persistence_summary(mmtm_persist_stats)
             fetch_mmtm_holdings.compare_latest_previous_and_record()
     except Exception as e:
         print(f"Fatal error during MMTM download: {e}")

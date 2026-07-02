@@ -1,0 +1,36 @@
+# Sensitive config — NEVER baked into the image, mounted at runtime
+config.json
+ml.json
+
+# Local virtual environment
+.venv/
+venv/
+
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Output and logs (mapped as volumes at runtime)
+output/
+logs/
+*.log
+
+# Development and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Git
+.git/
+.gitignore
+
+# Docker compose and top-level Dockerfile (not needed inside the image)
+docker-compose.yml
+
+# Misc
+*.md
+README.txt
+package_list.txt
+ollama_news_log.txt

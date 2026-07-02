@@ -1,11 +1,21 @@
 import json
 import os
 import re
+import csv
+import hashlib
+import argparse
 from datetime import datetime, timedelta
 
 import numpy as np
 import pandas as pd
+import requests
 import yfinance as yf
+from bs4 import BeautifulSoup
+
+try:
+    import mysql.connector
+except Exception:
+    mysql = None
 
 # Indian ETFs (NSE listings, use .NS suffix). Grouped for clarity.
 INDIA_ETFS = {
@@ -81,6 +91,7 @@ INDIA_ETFS = {
         "HEALTHY.NS",
         "MOHEALTH.NS",
         "HEALTHADD.NS",
+        "MAKEINDIA.NS",
     ],
     "Thematic": [
         "CPSEETF.NS",
@@ -184,9 +195,51 @@ PERIODS = [
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "output")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 EXCLUSION_FILE = os.path.join(OUTPUT_DIR, "india_etf_exclusions.json")
+RAW_52W_HIGH_CSV = os.path.join(OUTPUT_DIR, "indian_equity_52_week_highs.csv")
+SUMMARY_52W_HIGH_CSV = os.path.join(OUTPUT_DIR, "indian_equity_52_week_high_summary.csv")
+INDIA_ETF_DB_TABLE = "indian_etf_analysis_results"
+INDIA_ETF_PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "indian_etf_analysis_pending_db.csv")
 
 ERROR_FLAGS = {}
 INFO_CACHE = {}
+
+INDIAN_EQUITY_TICKERS = [
+    "RELIANCE.NS",
+    "TCS.NS",
+    "HDFCBANK.NS",
+    "INFY.NS",
+    "ICICIBANK.NS",
+    "BHARTIARTL.NS",
+    "ITC.NS",
+    "HINDUNILVR.NS",
+    "LT.NS",
+    "KOTAKBANK.NS",
+    "MARUTI.NS",
+    "SBIN.NS",
+    "AXISBANK.NS",
+    "ASIANPAINT.NS",
+    "TITAN.NS",
+    "ONGC.NS",
+    "NTPC.NS",
+    "WIPRO.NS",
+    "ULTRACEMCO.NS",
+    "SUNPHARMA.NS",
+    "BAJAJFINSV.NS",
+    "M&M.NS",
+    "POWERGRID.NS",
+    "JSWSTEEL.NS",
+    "TATASTEEL.NS",
+    "EICHERMOT.NS",
+    "HCLTECH.NS",
+    "CIPLA.NS",
+    "DRREDDY.NS",
+    "GRASIM.NS",
+    "NESTLEIND.NS",
+    "ADANIPORTS.NS",
+    "COALINDIA.NS",
+    "BEL.NS",
+    "INDUSINDBK.NS",
+]
 
 INDEX_PATTERNS = [
     (r"\bnifty\s*50\b", "nifty 50"),
@@ -226,6 +279,262 @@ INDEX_PATTERNS = [
     (r"\bgsec\b|\bgilt\b", "gsec/gilt"),
     (r"\bsdl\b", "state development loan"),
 ]
+
+
+def _serialize_row_for_json(row_dict):
+    """Convert pandas/numpy values to JSON-safe python values."""
+    cleaned = {}
+    for key, value in row_dict.items():
+        if pd.isna(value):
+            cleaned[key] = None
+        elif isinstance(value, (np.integer, np.int64, np.int32)):
+            cleaned[key] = int(value)
+        elif isinstance(value, (np.floating, np.float64, np.float32)):
+            cleaned[key] = float(value)
+        elif isinstance(value, (pd.Timestamp, datetime)):
+            cleaned[key] = value.isoformat()
+        else:
+            cleaned[key] = value
+    return cleaned
+
+
+def _row_to_db_record(row_dict, analysis_type, run_timestamp):
+    """Map one dataframe row to a generic DB record."""
+    ticker = row_dict.get("ETF_Ticker") or row_dict.get("ETF") or row_dict.get("Ticker")
+    group_name = row_dict.get("Group")
+
+    cleaned_row = _serialize_row_for_json(row_dict)
+    payload_json = json.dumps(cleaned_row, sort_keys=True)
+    record_hash = hashlib.sha256(f"{analysis_type}|{payload_json}".encode("utf-8")).hexdigest()
+
+    return {
+        "analysis_type": analysis_type,
+        "run_timestamp": run_timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+        "ticker": str(ticker) if ticker is not None else None,
+        "underlying": None,
+        "group_name": str(group_name) if group_name is not None else None,
+        "record_hash": record_hash,
+        "data_json": payload_json,
+    }
+
+
+def _dataframe_to_db_records(df, analysis_type, run_timestamp):
+    records = []
+    for row in df.to_dict(orient="records"):
+        records.append(_row_to_db_record(row, analysis_type, run_timestamp))
+    return records
+
+
+def _load_pending_db_records(csv_path=INDIA_ETF_PENDING_DB_CSV):
+    if not os.path.exists(csv_path):
+        return []
+
+    records = []
+    with open(csv_path, "r", newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if row.get("record_hash"):
+                records.append(row)
+    return records
+
+
+def _save_pending_db_records(records, csv_path=INDIA_ETF_PENDING_DB_CSV):
+    fieldnames = [
+        "analysis_type",
+        "run_timestamp",
+        "ticker",
+        "underlying",
+        "group_name",
+        "record_hash",
+        "data_json",
+    ]
+
+    if not records:
+        if os.path.exists(csv_path):
+            os.remove(csv_path)
+        return
+
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        for record in records:
+            writer.writerow({k: record.get(k) for k in fieldnames})
+
+
+def _dedupe_records_by_hash(records):
+    deduped = {}
+    for record in records:
+        record_hash = record.get("record_hash")
+        if record_hash:
+            deduped[record_hash] = record
+    return list(deduped.values())
+
+
+def _create_india_etf_db_table_if_not_exists(cursor, table_name=INDIA_ETF_DB_TABLE):
+    create_sql = f"""
+    CREATE TABLE IF NOT EXISTS {table_name} (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        analysis_type VARCHAR(32) NOT NULL,
+        run_timestamp DATETIME NOT NULL,
+        ticker VARCHAR(32),
+        underlying VARCHAR(32),
+        group_name VARCHAR(64),
+        record_hash CHAR(64) NOT NULL,
+        data_json LONGTEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_record_hash (record_hash),
+        INDEX idx_analysis_type (analysis_type),
+        INDEX idx_run_timestamp (run_timestamp),
+        INDEX idx_ticker (ticker)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """
+    cursor.execute(create_sql)
+
+
+def _insert_records_to_mysql(records, table_name=INDIA_ETF_DB_TABLE):
+    if not records:
+        return {"attempted": 0, "inserted": 0, "duplicates": 0}
+
+    if mysql is None:
+        raise RuntimeError("mysql.connector is not installed")
+
+    from UpdateMySqlDB import load_db_config
+
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor()
+    try:
+        _create_india_etf_db_table_if_not_exists(cursor, table_name)
+        insert_sql = f"""
+            INSERT IGNORE INTO {table_name}
+            (analysis_type, run_timestamp, ticker, underlying, group_name, record_hash, data_json)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """
+        payload = [
+            (
+                r.get("analysis_type"),
+                r.get("run_timestamp"),
+                r.get("ticker"),
+                r.get("underlying"),
+                r.get("group_name"),
+                r.get("record_hash"),
+                r.get("data_json"),
+            )
+            for r in records
+        ]
+        cursor.executemany(insert_sql, payload)
+        inserted_count = max(cursor.rowcount, 0)
+        conn.commit()
+        return {
+            "attempted": len(records),
+            "inserted": inserted_count,
+            "duplicates": max(len(records) - inserted_count, 0),
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def persist_analysis_with_fallback(df, analysis_type, run_timestamp, persist_mode="auto"):
+    current_records = _dataframe_to_db_records(df, analysis_type, run_timestamp)
+    pending_records = _load_pending_db_records()
+    pending_before = len(pending_records)
+
+    if persist_mode == "csv-only":
+        combined_records = _dedupe_records_by_hash(pending_records + current_records)
+        _save_pending_db_records(combined_records)
+        print(
+            "CSV-only mode: queued records for future DB sync. "
+            f"Added this run: {len(current_records)} | Pending total: {len(combined_records)}"
+        )
+        return {
+            "mode": persist_mode,
+            "attempted": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "pending_before": pending_before,
+            "pending_after": len(combined_records),
+            "queued_this_run": len(current_records),
+            "status": "queued",
+        }
+
+    combined_records = _dedupe_records_by_hash(pending_records + current_records)
+    if not combined_records:
+        print("No records to persist or queue.")
+        return {
+            "mode": persist_mode,
+            "attempted": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "pending_before": pending_before,
+            "pending_after": pending_before,
+            "queued_this_run": 0,
+            "status": "noop",
+        }
+
+    try:
+        db_stats = _insert_records_to_mysql(combined_records)
+        pending_after = pending_before
+        if persist_mode == "auto":
+            _save_pending_db_records([])
+            pending_after = 0
+
+        print(
+            "MySQL persistence successful. "
+            f"Attempted: {db_stats['attempted']} | Inserted: {db_stats['inserted']} | "
+            f"Duplicates ignored: {db_stats['duplicates']} | Pending after run: {pending_after}"
+        )
+        return {
+            "mode": persist_mode,
+            "attempted": db_stats["attempted"],
+            "inserted": db_stats["inserted"],
+            "duplicates": db_stats["duplicates"],
+            "pending_before": pending_before,
+            "pending_after": pending_after,
+            "queued_this_run": 0,
+            "status": "db_success",
+        }
+    except Exception as e:
+        if persist_mode == "auto":
+            _save_pending_db_records(combined_records)
+            print(
+                "MySQL unavailable, queued records for later sync. "
+                f"Pending records: {len(combined_records)} | Error: {e}"
+            )
+            return {
+                "mode": persist_mode,
+                "attempted": len(combined_records),
+                "inserted": 0,
+                "duplicates": 0,
+                "pending_before": pending_before,
+                "pending_after": len(combined_records),
+                "queued_this_run": len(current_records),
+                "status": "db_failed_queued",
+            }
+
+        print(f"MySQL unavailable in db-only mode. Error: {e}")
+        return {
+            "mode": persist_mode,
+            "attempted": len(combined_records),
+            "inserted": 0,
+            "duplicates": 0,
+            "pending_before": pending_before,
+            "pending_after": pending_before,
+            "queued_this_run": 0,
+            "status": "db_failed_not_queued",
+        }
+
+
+def print_persistence_summary(stats):
+    if not stats:
+        return
+    print("\nPersistence Summary:")
+    print(
+        f"  Mode={stats.get('mode')} | Status={stats.get('status')} | "
+        f"Attempted={stats.get('attempted')} | Inserted={stats.get('inserted')} | "
+        f"Duplicates={stats.get('duplicates')} | PendingBefore={stats.get('pending_before')} | "
+        f"PendingAfter={stats.get('pending_after')} | QueuedThisRun={stats.get('queued_this_run')}"
+    )
 
 
 def _history_from_yfinance(ticker, start, end):
@@ -413,7 +722,310 @@ def calculate_trend_sma(ticker):
         return "Unknown"
 
 
-def analyze_indian_etfs():
+def build_52_week_high_summary(rows, lookback_days=90):
+    if not rows:
+        return []
+
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return []
+
+    if "date" in df.columns:
+        df["date"] = pd.to_datetime(df["date"], errors="coerce").dt.normalize()
+    elif "event_date" in df.columns:
+        df["date"] = pd.to_datetime(df["event_date"], errors="coerce").dt.normalize()
+
+    if "date" not in df.columns or df["date"].isna().all():
+        return []
+
+    cutoff = pd.Timestamp.now().normalize() - pd.Timedelta(days=lookback_days)
+    recent = df[df["date"] >= cutoff]
+    if recent.empty:
+        return []
+
+    counts = (
+        recent.groupby("ticker", dropna=False)
+        .size()
+        .reset_index(name="count")
+        .query("count > 1")
+        .sort_values(["count", "ticker"], ascending=[False, True])
+    )
+    return counts.to_dict(orient="records")
+
+
+def parse_dhan_52_week_high_html(html):
+    if not html:
+        return []
+
+    soup = BeautifulSoup(html, "html.parser")
+    entries = []
+    seen = set()
+
+    for link in soup.find_all("a", href=True):
+        href = link.get("href", "")
+        if "/stocks/" not in href:
+            continue
+        text = " ".join(link.get_text(" ", strip=True).split())
+        if not text:
+            continue
+        match = re.search(
+            r"^(?P<name>.+?)\s+(?P<price>[\d,]+\.\d{2})\s+(?P<change>[-+]?(?:\d{1,3}(?:,\d{3})*|\d+)(?:\.\d+)?)\s*\((?P<change_pct>[-+]?(?:\d+(?:\.\d+)?))%\)",
+            text,
+            flags=re.I,
+        )
+        if not match:
+            continue
+
+        name = re.sub(r"\s+", " ", match.group("name")).strip()
+        if not name or len(name) < 3:
+            continue
+        key = name.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        entries.append(
+            {
+                "date": datetime.now().strftime("%Y-%m-%d"),
+                "ticker": name,
+                "close": None,
+                "high": None,
+                "source": "dhan",
+                "company_name": name,
+            }
+        )
+
+    return entries
+
+
+def fetch_52_week_high_rows_from_dhan(url="https://dhan.co/stock-market-live/52-week-high-stocks/"):
+    try:
+        response = requests.get(url, timeout=20)
+        response.raise_for_status()
+        html = response.text
+        rows = parse_dhan_52_week_high_html(html)
+        return rows if rows else []
+    except Exception:
+        return []
+
+
+def load_52_week_high_rows_from_csv(csv_path=RAW_52W_HIGH_CSV):
+    if not os.path.exists(csv_path):
+        return []
+    try:
+        df = pd.read_csv(csv_path)
+        if df.empty:
+            return []
+        return df.to_dict(orient="records")
+    except Exception:
+        return []
+
+
+def load_52_week_high_rows_from_mysql(table_name="indian_equity_52_week_highs"):
+    try:
+        from UpdateMySqlDB import load_db_config
+        import mysql.connector
+    except Exception:
+        return None
+
+    try:
+        db_cfg = load_db_config()
+        conn = mysql.connector.connect(**db_cfg)
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            f"SELECT event_date AS date, ticker, close_price AS close, high_price AS high, source "
+            f"FROM {table_name} ORDER BY event_date DESC"
+        )
+        rows = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return rows
+    except Exception:
+        return None
+
+
+def load_52_week_high_rows(csv_path=RAW_52W_HIGH_CSV, table_name="indian_equity_52_week_highs"):
+    mysql_rows = load_52_week_high_rows_from_mysql(table_name)
+    if mysql_rows:
+        return mysql_rows
+    return load_52_week_high_rows_from_csv(csv_path)
+
+
+def save_52_week_high_rows_to_mysql(rows, table_name="indian_equity_52_week_highs"):
+    if not rows:
+        return False
+
+    try:
+        from UpdateMySqlDB import load_db_config
+        import mysql.connector
+    except Exception:
+        return False
+
+    try:
+        db_cfg = load_db_config()
+        conn = mysql.connector.connect(**db_cfg)
+        cursor = conn.cursor()
+        cursor.execute(
+            f"CREATE TABLE IF NOT EXISTS {table_name} ("
+            "id INT AUTO_INCREMENT PRIMARY KEY,"
+            "event_date DATE NOT NULL,"
+            "ticker VARCHAR(64) NOT NULL,"
+            "close_price DOUBLE,"
+            "high_price DOUBLE,"
+            "source VARCHAR(32),"
+            "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+            ")"
+        )
+        insert_sql = (
+            f"INSERT INTO {table_name} (event_date, ticker, close_price, high_price, source) "
+            f"VALUES (%s, %s, %s, %s, %s)"
+        )
+        values = [
+            (
+                row.get("date") or row.get("event_date"),
+                row.get("ticker"),
+                row.get("close"),
+                row.get("high"),
+                row.get("source", "yfinance"),
+            )
+            for row in rows
+        ]
+        cursor.executemany(insert_sql, values)
+        conn.commit()
+        cursor.close()
+        conn.close()
+        return True
+    except Exception:
+        return False
+
+
+def save_52_week_high_summary_to_mysql(summary_rows, table_name="indian_equity_52_week_high_summary"):
+    if not summary_rows:
+        return False
+
+    try:
+        from UpdateMySqlDB import load_db_config
+        import mysql.connector
+    except Exception:
+        return False
+
+    try:
+        db_cfg = load_db_config()
+        conn = mysql.connector.connect(**db_cfg)
+        cursor = conn.cursor()
+        cursor.execute(
+            f"CREATE TABLE IF NOT EXISTS {table_name} ("
+            "id INT AUTO_INCREMENT PRIMARY KEY,"
+            "ticker VARCHAR(64) NOT NULL,"
+            "count INT NOT NULL,"
+            "analysis_date DATE NOT NULL"
+            ")"
+        )
+        insert_sql = f"INSERT INTO {table_name} (ticker, count, analysis_date) VALUES (%s, %s, %s)"
+        values = [
+            (row["ticker"], row["count"], datetime.now().strftime("%Y-%m-%d"))
+            for row in summary_rows
+        ]
+        cursor.executemany(insert_sql, values)
+        conn.commit()
+        cursor.close()
+        conn.close()
+        return True
+    except Exception:
+        return False
+
+
+def persist_52_week_high_data(rows, summary_rows):
+    df = pd.DataFrame(rows)
+    summary_df = pd.DataFrame(summary_rows)
+
+    if not df.empty:
+        df.to_csv(RAW_52W_HIGH_CSV, index=False)
+    else:
+        pd.DataFrame(columns=["date", "ticker", "close", "high", "source"]).to_csv(
+            RAW_52W_HIGH_CSV, index=False
+        )
+
+    if not summary_df.empty:
+        summary_df.to_csv(SUMMARY_52W_HIGH_CSV, index=False)
+    else:
+        pd.DataFrame(columns=["ticker", "count"]).to_csv(SUMMARY_52W_HIGH_CSV, index=False)
+
+    mysql_ok = save_52_week_high_rows_to_mysql(rows)
+    summary_mysql_ok = save_52_week_high_summary_to_mysql(summary_rows)
+
+    if mysql_ok or summary_mysql_ok:
+        print("Stored 52-week-high data in MySQL and local CSVs.")
+    else:
+        print("MySQL unavailable; stored 52-week-high data in local CSVs only.")
+
+    return RAW_52W_HIGH_CSV, SUMMARY_52W_HIGH_CSV
+
+
+def fetch_52_week_high_rows(tickers=None, history_days=800, lookback_days=90):
+    rows = fetch_52_week_high_rows_from_dhan()
+
+    if not rows:
+        selected_tickers = tickers or INDIAN_EQUITY_TICKERS
+        today = datetime.now()
+        start_date = today - timedelta(days=history_days)
+
+        for ticker in selected_tickers:
+            try:
+                data = yf.Ticker(ticker).history(start=start_date, end=today)
+                if data is None or data.empty:
+                    continue
+                if "High" not in data.columns or "Close" not in data.columns:
+                    continue
+
+                data = data.reset_index()
+                if "Date" not in data.columns:
+                    continue
+                data = data.rename(columns={"Date": "date"})
+                data = data.sort_values("date")
+                data["prev_52w_high"] = data["High"].shift(1).rolling(window=252, min_periods=252).max()
+                data["is_52w_high"] = data["High"] >= data["prev_52w_high"]
+
+                for _, row in data[data["is_52w_high"]].iterrows():
+                    rows.append(
+                        {
+                            "date": row["date"].strftime("%Y-%m-%d"),
+                            "ticker": ticker,
+                            "close": float(row.get("Close", 0.0)),
+                            "high": float(row.get("High", 0.0)),
+                            "source": "yfinance",
+                        }
+                    )
+            except Exception:
+                continue
+
+    summary_rows = build_52_week_high_summary(rows, lookback_days=lookback_days)
+    persist_52_week_high_data(rows, summary_rows)
+    return rows, summary_rows
+
+
+def analyze_indian_equity_52_week_highs(tickers=None, history_days=800, lookback_days=90):
+    rows, summary_rows = fetch_52_week_high_rows(
+        tickers=tickers,
+        history_days=history_days,
+        lookback_days=lookback_days,
+    )
+
+    print("\n" + "=" * 80)
+    print("Indian Equity 52-Week High Analysis Complete")
+    print(f"Rows stored: {len(rows)}")
+    print(f"Summary rows stored: {len(summary_rows)}")
+    if summary_rows:
+        print("Top recurring 52-week-high equities:")
+        for row in summary_rows[:10]:
+            print(f"  {row['ticker']}: {row['count']} times")
+    print(f"Raw CSV: {RAW_52W_HIGH_CSV}")
+    print(f"Summary CSV: {SUMMARY_52W_HIGH_CSV}")
+    print("=" * 80)
+
+    return RAW_52W_HIGH_CSV, SUMMARY_52W_HIGH_CSV, rows, summary_rows
+
+
+def analyze_indian_etfs(persist_mode="auto"):
     now = datetime.now()
     date_str = now.strftime("%d%m%Y")
 
@@ -464,6 +1076,13 @@ def analyze_indian_etfs():
     output_path = os.path.join(OUTPUT_DIR, output_filename)
     output_path = write_csv_safely(df_sorted, output_path)
 
+    persist_stats = persist_analysis_with_fallback(
+        df_sorted,
+        analysis_type="indian_etf_performance",
+        run_timestamp=now,
+        persist_mode=persist_mode,
+    )
+
     print("\n" + "=" * 80)
     print("India ETF Performance Analysis Complete!")
     print(f"Results saved to: {output_path}")
@@ -476,6 +1095,8 @@ def analyze_indian_etfs():
         save_exclusions(exclusions)
         print(f"Exclusions updated: {EXCLUSION_FILE}")
     print("=" * 80)
+
+    print_persistence_summary(persist_stats)
 
     return output_path
 
@@ -540,5 +1161,40 @@ def print_qc_summary(df):
         print(f"  Bottom 5 (1-Week %): {bottom}")
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Indian ETF analysis with MySQL+CSV fallback persistence")
+    parser.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Persist to MySQL only (no fallback queue updates on DB failure)",
+    )
+    parser.add_argument(
+        "--csv-only",
+        action="store_true",
+        help="Do not attempt MySQL; queue records locally for later DB sync",
+    )
+    parser.add_argument(
+        "--skip-52w",
+        action="store_true",
+        help="Skip 52-week-high analysis",
+    )
+    return parser.parse_args()
+
+
+def resolve_persist_mode(args):
+    if args.db_only and args.csv_only:
+        raise ValueError("Use only one of --db-only or --csv-only")
+    if args.db_only:
+        return "db-only"
+    if args.csv_only:
+        return "csv-only"
+    return "auto"
+
+
 if __name__ == "__main__":
-    analyze_indian_etfs()
+    args = parse_args()
+    persist_mode = resolve_persist_mode(args)
+
+    analyze_indian_etfs(persist_mode=persist_mode)
+    if not args.skip_52w:
+        analyze_indian_equity_52_week_highs()

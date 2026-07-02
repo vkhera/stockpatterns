@@ -3,13 +3,66 @@ import pandas as pd
 import re
 import glob
 import os
+import argparse
 from datetime import datetime, timedelta
 import yfinance as yf
+from holdings_persistence import (
+    persist_holdings_with_fallback,
+    print_persistence_summary,
+    resolve_persist_mode,
+)
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 HDGE_URL = "https://advisorshares.com/wp-content/uploads/csv/holdings/AdvisorShares_HDGE_Holdings_File.csv"
+HOLDINGS_DB_TABLE = "etf_holdings_snapshots"
+PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "hdge_holdings_pending_db.csv")
+
+
+def extract_snapshot_date_from_filename(path):
+    m = re.search(r"(\d{8})", os.path.basename(path))
+    if m:
+        return datetime.strptime(m.group(1), "%Y%m%d").strftime("%Y-%m-%d")
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def persist_hdge_snapshot(csv_path, persist_mode="auto"):
+    try:
+        df = pd.read_csv(csv_path, skip_blank_lines=True, dtype=str)
+        df = clean_holdings_df(df)
+        if df.empty:
+            print("HDGE cleaned holdings are empty. Skipping persistence.")
+            return None
+
+        snapshot_date = extract_snapshot_date_from_filename(csv_path)
+        return persist_holdings_with_fallback(
+            df=df,
+            etf_symbol="HDGE",
+            snapshot_date=snapshot_date,
+            source_file=os.path.basename(csv_path),
+            pending_csv_path=PENDING_DB_CSV,
+            persist_mode=persist_mode,
+            table_name=HOLDINGS_DB_TABLE,
+        )
+    except Exception as exc:
+        print(f"Failed to persist HDGE snapshot: {exc}")
+        return None
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Fetch HDGE holdings with MySQL+CSV fallback persistence")
+    parser.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Persist to MySQL only (no fallback queue updates on DB failure)",
+    )
+    parser.add_argument(
+        "--csv-only",
+        action="store_true",
+        help="Do not attempt MySQL; queue records locally for later DB sync",
+    )
+    return parser.parse_args()
 
 def fetch_hdge_holdings():
     resp = requests.get(HDGE_URL, timeout=30)
@@ -170,8 +223,13 @@ def record_etf_change(old_file, new_file, added, removed, higher_now=None, note=
     print(f"Changes appended to {path}")
 
 if __name__ == "__main__":
+    args = parse_args()
+    persist_mode = resolve_persist_mode(args)
+
     try:
-        fetch_hdge_holdings()
+        csv_path = fetch_hdge_holdings()
+        persist_stats = persist_hdge_snapshot(csv_path, persist_mode=persist_mode)
+        print_persistence_summary(persist_stats)
     except Exception as e:
         print(f"Error downloading HDGE holdings: {e}")
     else:

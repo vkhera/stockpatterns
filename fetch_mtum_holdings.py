@@ -1,6 +1,7 @@
 import os
 import re
 import glob
+import argparse
 import requests
 import pandas as pd
 from datetime import datetime
@@ -9,6 +10,11 @@ import logging
 import time
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from holdings_persistence import (
+    persist_holdings_with_fallback,
+    print_persistence_summary,
+    resolve_persist_mode,
+)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -16,6 +22,47 @@ OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 MTUM_URL = "https://www.ishares.com/us/products/251614/ishares-msci-usa-momentum-factor-etf/1467271812596.ajax?fileType=csv&fileName=MTUM_holdings&dataType=fund"
+HOLDINGS_DB_TABLE = "etf_holdings_snapshots"
+PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "mtum_holdings_pending_db.csv")
+
+
+def extract_snapshot_date_from_filename(path):
+    m = re.search(r"(\d{8})", os.path.basename(path))
+    if m:
+        return datetime.strptime(m.group(1), "%Y%m%d").strftime("%Y-%m-%d")
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def persist_mtum_snapshot(df, source_path, persist_mode="auto"):
+    if df is None or df.empty:
+        print("MTUM cleaned holdings are empty. Skipping persistence.")
+        return None
+
+    snapshot_date = extract_snapshot_date_from_filename(source_path)
+    return persist_holdings_with_fallback(
+        df=df,
+        etf_symbol="MTUM",
+        snapshot_date=snapshot_date,
+        source_file=os.path.basename(source_path),
+        pending_csv_path=PENDING_DB_CSV,
+        persist_mode=persist_mode,
+        table_name=HOLDINGS_DB_TABLE,
+    )
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Fetch MTUM holdings with MySQL+CSV fallback persistence")
+    parser.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Persist to MySQL only (no fallback queue updates on DB failure)",
+    )
+    parser.add_argument(
+        "--csv-only",
+        action="store_true",
+        help="Do not attempt MySQL; queue records locally for later DB sync",
+    )
+    return parser.parse_args()
 
 def make_session_with_retries(total_retries=5, backoff_factor=0.5, status_forcelist=(500,502,503,504)):
     session = requests.Session()
@@ -227,13 +274,19 @@ def record_changes_mtum(old_file, new_file, added, removed):
     print(f"MTUM changes appended to {path}")
 
 if __name__ == "__main__":
+    args = parse_args()
+    persist_mode = resolve_persist_mode(args)
+
     try:
         raw = download_mtum_csv()
     except Exception as e:
         print("Error downloading MTUM CSV:", e)
     else:
         try:
-            clean_mtum_df(raw)
+            cleaned_path, cleaned_df = clean_mtum_df(raw)
+            source_for_date = cleaned_path if cleaned_path else raw
+            persist_stats = persist_mtum_snapshot(cleaned_df, source_for_date, persist_mode=persist_mode)
+            print_persistence_summary(persist_stats)
         except Exception as e:
             print("Warning: cleaning MTUM CSV failed:", e)
         # compare latest two dated files

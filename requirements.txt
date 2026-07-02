@@ -29,6 +29,7 @@ breeze-connect
 # For FastAPI service
 fastapi
 uvicorn
+httpx
 
 # For MySQL integration
 mysql-connector-python

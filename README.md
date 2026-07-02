@@ -19,6 +19,79 @@ A comprehensive Python-based system for analyzing stock portfolios, integrating 
    python main.py
    ```
 
+## Docker Portability (Windows to Windows)
+
+This project is set up so credentials stay outside the image:
+
+1. `config.json` and `ml.json` are excluded from image build by `.dockerignore`.
+2. Credentials are mounted at runtime as read-only files.
+3. Runtime data is in bind-mounted folders (`output`, `logs`).
+
+### Build a portable image
+
+```bash
+docker compose build
+```
+
+This rebuild includes your current local Python changes (for example updates in `indian_etf_analysis.py`) because the image copies `*.py` during build.
+
+### Save and transfer image to another machine
+
+```bash
+docker image save vkdocker/etf_analysis:2026.07.01 -o etf_analysis_2026.07.01.tar
+```
+
+On the target machine:
+
+```bash
+docker image load -i etf_analysis_2026.07.01.tar
+```
+
+### Move shared data (`output`, `logs`)
+
+Yes, zipping the shared-volume folders is the right approach.
+
+Recommended process:
+
+1. Stop the container first to avoid partial writes.
+2. Zip only non-secret runtime data (`output`, `logs`).
+3. Copy `config.json` / `ml.json` separately and securely.
+4. Unzip data into the same folder structure on the target machine.
+5. Start container with `docker compose up -d`.
+
+Example PowerShell:
+
+```powershell
+docker compose down
+Compress-Archive -Path .\output, .\logs -DestinationPath .\etf_analysis_data.zip -Force
+```
+
+### One-command helper scripts
+
+Use these PowerShell scripts from project root:
+
+```powershell
+# Build + export image tar + zip output/logs
+.\scripts\export-transfer-bundle.ps1 -ImageTag 2026.07.01
+
+# Rebuild latest image and push to Docker Hub
+.\scripts\build-and-push-image.ps1 -ImageTag 2026.07.01
+
+# On target machine: load tar + restore data zip
+.\scripts\import-transfer-bundle.ps1 -ImageTag 2026.07.01
+```
+
+Important:
+
+1. Keep copying `config.json`/`ml.json` separately (not in image tar or data zip).
+2. Keep using bind mounts for credentials as read-only files.
+
+### Per-machine settings
+
+1. Copy `.env.portable.example` to `.env`.
+2. Update host paths and platform if needed.
+3. Keep secrets out of `.env`; only reference mounted files.
+
 ## 📁 Project Structure
 
 ### Core Files
@@ -229,6 +302,23 @@ python ExcelTrans.py
 
 #### `ml_export_to_holdings.py` - ML Data Export
 **Purpose:** Exports machine learning analysis results to holdings format.
+
+#### `merrill_download.py` - Merrill Activity Download
+**Purpose:** Logs into Merrill, navigates to the activity page, and downloads the activity CSV using encrypted credentials stored in `ml.json`.
+
+**Usage:**
+```bash
+python merrill_download.py
+```
+
+**Credential setup:**
+```bash
+python encrypt_merrill_password.py
+```
+
+**Expected config:**
+- `ml.json` contains `user_id`, encrypted `password`, and the Fernet `key`
+- `ml.json` is ignored by git and excluded from Docker images
 
 #### `otp_reader.py` - OTP Management
 **Purpose:** Handles One-Time Password reading for secure authentication.

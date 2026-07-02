@@ -3,9 +3,16 @@ import os
 import time
 import shutil
 import glob
+import re
+import argparse
 from datetime import datetime
 import logging
 import pandas as pd
+from holdings_persistence import (
+    persist_holdings_with_fallback,
+    print_persistence_summary,
+    resolve_persist_mode,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -16,8 +23,56 @@ logger = logging.getLogger(__name__)
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
+HOLDINGS_DB_TABLE = "etf_holdings_snapshots"
+PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "grny_holdings_pending_db.csv")
+
 GRNY_URL = "https://grannyshots.com/fundstrat-granny-shots-us-large-cap-etf/grny-holdings/"
 DOWNLOADS_DIR = os.path.expanduser("~/Downloads")
+
+
+def extract_snapshot_date_from_filename(path):
+    m = re.search(r"(\d{8})", os.path.basename(path))
+    if m:
+        return datetime.strptime(m.group(1), "%Y%m%d").strftime("%Y-%m-%d")
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def persist_grny_snapshot(csv_path, persist_mode="auto"):
+    try:
+        df = pd.read_csv(csv_path, dtype=str, on_bad_lines='skip')
+        df = clean_holdings_df(df)
+        if df.empty:
+            logger.warning("GRNY cleaned holdings are empty. Skipping persistence.")
+            return None
+
+        snapshot_date = extract_snapshot_date_from_filename(csv_path)
+        return persist_holdings_with_fallback(
+            df=df,
+            etf_symbol="GRNY",
+            snapshot_date=snapshot_date,
+            source_file=os.path.basename(csv_path),
+            pending_csv_path=PENDING_DB_CSV,
+            persist_mode=persist_mode,
+            table_name=HOLDINGS_DB_TABLE,
+        )
+    except Exception as exc:
+        logger.error(f"Failed to persist GRNY snapshot: {exc}")
+        return None
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Fetch GRNY holdings with MySQL+CSV fallback persistence")
+    parser.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Persist to MySQL only (no fallback queue updates on DB failure)",
+    )
+    parser.add_argument(
+        "--csv-only",
+        action="store_true",
+        help="Do not attempt MySQL; queue records locally for later DB sync",
+    )
+    return parser.parse_args()
 
 def fetch_grny_holdings():
     """Download GRNY ETF holdings CSV using Playwright"""
@@ -275,6 +330,9 @@ def record_etf_change(old_file, new_file, added, removed, note=None):
     logger.info(f"Changes appended to {path}")
 
 if __name__ == "__main__":
+    args = parse_args()
+    persist_mode = resolve_persist_mode(args)
+
     logger.info("=== GRNY Holdings Download ===")
     logger.info("This script will download GRNY ETF holdings CSV")
     logger.info("=" * 50)
@@ -285,6 +343,9 @@ if __name__ == "__main__":
         if result:
             logger.info(f"\n=== Download Completed Successfully ===")
             logger.info(f"File saved to: {result}")
+
+            persist_stats = persist_grny_snapshot(result, persist_mode=persist_mode)
+            print_persistence_summary(persist_stats)
             
             # Compare with previous version
             logger.info("\n=== Comparing Holdings ===")
@@ -296,6 +357,9 @@ if __name__ == "__main__":
             
             if result:
                 logger.info(f"File found and moved to: {result}")
+
+                persist_stats = persist_grny_snapshot(result, persist_mode=persist_mode)
+                print_persistence_summary(persist_stats)
                 
                 # Compare with previous version
                 logger.info("\n=== Comparing Holdings ===")

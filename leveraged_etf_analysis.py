@@ -3,6 +3,15 @@ from datetime import datetime, timedelta
 import pandas as pd
 import numpy as np
 import os
+import csv
+import json
+import hashlib
+import argparse
+
+try:
+    import mysql.connector
+except Exception:
+    mysql = None
 
 # Static list of popular US leveraged ETFs and their underlying tickers
 LEVERAGED_ETFS = [
@@ -127,7 +136,7 @@ SUBSECTOR_ETFS = [
     "QTUM",  # Defiance Quantum ETF
     "BLOK",  # Amplify Transformational Data Sharing ETF
     "METV",  # Roundhill Ball Metaverse ETF
-    
+    "DRAM",  # VanEck Vectors Semiconductor DRAM ETF
     # Financial Subsectors
     "KBE",   # SPDR S&P Bank ETF
     "IAK",   # iShares U.S. Insurance ETF
@@ -240,6 +249,280 @@ PERIODS = [
 # add output directory
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'output')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+# Database persistence settings
+ETF_DB_TABLE = "etf_analysis_results"
+PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "etf_analysis_pending_db.csv")
+
+
+def _serialize_row_for_json(row_dict):
+    """Convert pandas/numpy values to JSON-safe python values."""
+    cleaned = {}
+    for key, value in row_dict.items():
+        if pd.isna(value):
+            cleaned[key] = None
+        elif isinstance(value, (np.integer, np.int64, np.int32)):
+            cleaned[key] = int(value)
+        elif isinstance(value, (np.floating, np.float64, np.float32)):
+            cleaned[key] = float(value)
+        elif isinstance(value, (pd.Timestamp, datetime)):
+            cleaned[key] = value.isoformat()
+        else:
+            cleaned[key] = value
+    return cleaned
+
+
+def _row_to_db_record(row_dict, analysis_type, run_timestamp):
+    """Map one dataframe row to a generic DB record."""
+    ticker = row_dict.get("ETF_Ticker") or row_dict.get("ETF") or row_dict.get("Ticker")
+    underlying = row_dict.get("Underlying")
+    group_name = row_dict.get("Group")
+
+    cleaned_row = _serialize_row_for_json(row_dict)
+    payload_json = json.dumps(cleaned_row, sort_keys=True)
+    record_hash = hashlib.sha256(f"{analysis_type}|{payload_json}".encode("utf-8")).hexdigest()
+
+    return {
+        "analysis_type": analysis_type,
+        "run_timestamp": run_timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+        "ticker": str(ticker) if ticker is not None else None,
+        "underlying": str(underlying) if underlying is not None else None,
+        "group_name": str(group_name) if group_name is not None else None,
+        "record_hash": record_hash,
+        "data_json": payload_json,
+    }
+
+
+def _dataframe_to_db_records(df, analysis_type, run_timestamp):
+    records = []
+    for row in df.to_dict(orient="records"):
+        records.append(_row_to_db_record(row, analysis_type, run_timestamp))
+    return records
+
+
+def _load_pending_db_records(csv_path=PENDING_DB_CSV):
+    """Load locally queued records that were not persisted to MySQL yet."""
+    if not os.path.exists(csv_path):
+        return []
+
+    records = []
+    with open(csv_path, "r", newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if row.get("record_hash"):
+                records.append(row)
+    return records
+
+
+def _save_pending_db_records(records, csv_path=PENDING_DB_CSV):
+    """Persist queued records to local CSV (used when DB is unavailable)."""
+    fieldnames = [
+        "analysis_type",
+        "run_timestamp",
+        "ticker",
+        "underlying",
+        "group_name",
+        "record_hash",
+        "data_json",
+    ]
+
+    if not records:
+        if os.path.exists(csv_path):
+            os.remove(csv_path)
+        return
+
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        for record in records:
+            writer.writerow({k: record.get(k) for k in fieldnames})
+
+
+def _dedupe_records_by_hash(records):
+    deduped = {}
+    for record in records:
+        record_hash = record.get("record_hash")
+        if record_hash:
+            deduped[record_hash] = record
+    return list(deduped.values())
+
+
+def _create_etf_db_table_if_not_exists(cursor, table_name=ETF_DB_TABLE):
+    create_sql = f"""
+    CREATE TABLE IF NOT EXISTS {table_name} (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        analysis_type VARCHAR(32) NOT NULL,
+        run_timestamp DATETIME NOT NULL,
+        ticker VARCHAR(32),
+        underlying VARCHAR(32),
+        group_name VARCHAR(64),
+        record_hash CHAR(64) NOT NULL,
+        data_json LONGTEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_record_hash (record_hash),
+        INDEX idx_analysis_type (analysis_type),
+        INDEX idx_run_timestamp (run_timestamp),
+        INDEX idx_ticker (ticker)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """
+    cursor.execute(create_sql)
+
+
+def _insert_records_to_mysql(records, table_name=ETF_DB_TABLE):
+    """Insert records into MySQL using INSERT IGNORE for idempotency."""
+    if not records:
+        return {"attempted": 0, "inserted": 0, "duplicates": 0}
+
+    if mysql is None:
+        raise RuntimeError("mysql.connector is not installed")
+
+    from UpdateMySqlDB import load_db_config
+
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor()
+    try:
+        _create_etf_db_table_if_not_exists(cursor, table_name)
+        insert_sql = f"""
+            INSERT IGNORE INTO {table_name}
+            (analysis_type, run_timestamp, ticker, underlying, group_name, record_hash, data_json)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """
+        payload = [
+            (
+                r.get("analysis_type"),
+                r.get("run_timestamp"),
+                r.get("ticker"),
+                r.get("underlying"),
+                r.get("group_name"),
+                r.get("record_hash"),
+                r.get("data_json"),
+            )
+            for r in records
+        ]
+        cursor.executemany(insert_sql, payload)
+        inserted_count = max(cursor.rowcount, 0)
+        conn.commit()
+        return {
+            "attempted": len(records),
+            "inserted": inserted_count,
+            "duplicates": max(len(records) - inserted_count, 0),
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def persist_analysis_with_fallback(df, analysis_type, run_timestamp, persist_mode="auto"):
+    """
+    Try persisting current run + previously missed records to MySQL.
+    If DB is unavailable, queue unsaved records in local CSV.
+
+    persist_mode options:
+    - auto: Try DB first, queue to local pending CSV on failure.
+    - db-only: Try DB only; do not update local pending CSV on failure.
+    - csv-only: Do not call DB; append current records to local pending CSV.
+    """
+    current_records = _dataframe_to_db_records(df, analysis_type, run_timestamp)
+    pending_records = _load_pending_db_records()
+    pending_before = len(pending_records)
+
+    if persist_mode == "csv-only":
+        combined_records = _dedupe_records_by_hash(pending_records + current_records)
+        _save_pending_db_records(combined_records)
+        print(
+            "CSV-only mode: queued records for future DB sync. "
+            f"Added this run: {len(current_records)} | Pending total: {len(combined_records)}"
+        )
+        return {
+            "mode": persist_mode,
+            "attempted": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "pending_before": pending_before,
+            "pending_after": len(combined_records),
+            "queued_this_run": len(current_records),
+            "status": "queued",
+        }
+
+    combined_records = _dedupe_records_by_hash(pending_records + current_records)
+    if not combined_records:
+        print("No records to persist or queue.")
+        return {
+            "mode": persist_mode,
+            "attempted": 0,
+            "inserted": 0,
+            "duplicates": 0,
+            "pending_before": pending_before,
+            "pending_after": pending_before,
+            "queued_this_run": 0,
+            "status": "noop",
+        }
+
+    try:
+        db_stats = _insert_records_to_mysql(combined_records)
+        pending_after = pending_before
+        if persist_mode == "auto":
+            _save_pending_db_records([])
+            pending_after = 0
+
+        print(
+            "MySQL persistence successful. "
+            f"Attempted: {db_stats['attempted']} | Inserted: {db_stats['inserted']} | "
+            f"Duplicates ignored: {db_stats['duplicates']} | Pending after run: {pending_after}"
+        )
+        return {
+            "mode": persist_mode,
+            "attempted": db_stats["attempted"],
+            "inserted": db_stats["inserted"],
+            "duplicates": db_stats["duplicates"],
+            "pending_before": pending_before,
+            "pending_after": pending_after,
+            "queued_this_run": 0,
+            "status": "db_success",
+        }
+    except Exception as e:
+        if persist_mode == "auto":
+            _save_pending_db_records(combined_records)
+            print(
+                "MySQL unavailable, queued records for later sync. "
+                f"Pending records: {len(combined_records)} | Error: {e}"
+            )
+            return {
+                "mode": persist_mode,
+                "attempted": len(combined_records),
+                "inserted": 0,
+                "duplicates": 0,
+                "pending_before": pending_before,
+                "pending_after": len(combined_records),
+                "queued_this_run": len(current_records),
+                "status": "db_failed_queued",
+            }
+
+        print(f"MySQL unavailable in db-only mode. Error: {e}")
+        return {
+            "mode": persist_mode,
+            "attempted": len(combined_records),
+            "inserted": 0,
+            "duplicates": 0,
+            "pending_before": pending_before,
+            "pending_after": pending_before,
+            "queued_this_run": 0,
+            "status": "db_failed_not_queued",
+        }
+
+
+def print_persistence_summary(stats):
+    """Print a compact persistence summary with counters."""
+    if not stats:
+        return
+    print("\nPersistence Summary:")
+    print(
+        f"  Mode={stats.get('mode')} | Status={stats.get('status')} | "
+        f"Attempted={stats.get('attempted')} | Inserted={stats.get('inserted')} | "
+        f"Duplicates={stats.get('duplicates')} | PendingBefore={stats.get('pending_before')} | "
+        f"PendingAfter={stats.get('pending_after')} | QueuedThisRun={stats.get('queued_this_run')}"
+    )
 
 def get_aum_from_yfinance(ticker):
     """
@@ -528,7 +811,7 @@ def calculate_trend_momentum(ticker):
     except Exception as e:
         return "Unknown"
 
-def analyze_all_etfs():
+def analyze_all_etfs(persist_mode="auto"):
     """
     Analyze leveraged, country, sector, and subsector ETFs for various performance periods.
     Output results to recent-etf-performance-{ddmmyyyy}.csv
@@ -624,6 +907,14 @@ def analyze_all_etfs():
     output_filename = f"recent-etf-performance-{date_str}.csv"
     output_path = os.path.join(OUTPUT_DIR, output_filename)
     df_sorted.to_csv(output_path, index=False)
+
+    # Persist to MySQL with CSV queue fallback
+    persist_stats = persist_analysis_with_fallback(
+        df_sorted,
+        analysis_type="comprehensive",
+        run_timestamp=now,
+        persist_mode=persist_mode,
+    )
     
     print(f"\n{'='*80}")
     print(f"ETF Performance Analysis Complete!")
@@ -643,10 +934,12 @@ def analyze_all_etfs():
         ytd_str = f"{row['YTD_Performance_%']:10.2f}" if pd.notna(row['YTD_Performance_%']) else "       N/A"
         trend_str = str(row['Trend_SMA'])
         print(f"{row['ETF_Ticker']:<8} {row['Group']:<12} {aum_str:>12} {week_str:>12} {month_str:>12} {six_month_str:>12} {ytd_str:>12} {trend_str:<12}")
+
+    print_persistence_summary(persist_stats)
     
     return output_path
 
-def analyze_leveraged_etfs():
+def analyze_leveraged_etfs(persist_mode="auto"):
     now = datetime.now()
     results = []
     print(f"{'ETF':<6} {'Underlying':<10} {'Period':<8} {'ETF %':>8} {'Und %':>8} {'Diff %':>8}")
@@ -770,14 +1063,54 @@ def analyze_leveraged_etfs():
     csv_df.to_csv(csv_path, index=False)
     print(f"\nETF performance CSV written to {csv_path}")
 
+    # Persist to MySQL with CSV queue fallback
+    persist_stats = persist_analysis_with_fallback(
+        csv_df,
+        analysis_type="legacy",
+        run_timestamp=now,
+        persist_mode=persist_mode,
+    )
+    print_persistence_summary(persist_stats)
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="ETF analysis with MySQL+CSV fallback persistence")
+    parser.add_argument(
+        "--legacy",
+        action="store_true",
+        help="Run legacy leveraged ETF analysis",
+    )
+    parser.add_argument(
+        "--db-only",
+        action="store_true",
+        help="Persist to MySQL only (no fallback queue updates on DB failure)",
+    )
+    parser.add_argument(
+        "--csv-only",
+        action="store_true",
+        help="Do not attempt MySQL; queue records locally for later DB sync",
+    )
+    return parser.parse_args()
+
+
+def resolve_persist_mode(args):
+    if args.db_only and args.csv_only:
+        raise ValueError("Use only one of --db-only or --csv-only")
+    if args.db_only:
+        return "db-only"
+    if args.csv_only:
+        return "csv-only"
+    return "auto"
+
 if __name__ == "__main__":
-    import sys
-    
+    args = parse_args()
+    persist_mode = resolve_persist_mode(args)
+
     # Check if user wants the new analysis or old leveraged ETF analysis
-    if len(sys.argv) > 1 and sys.argv[1] == "--legacy":
+    if args.legacy:
         print("Running legacy leveraged ETF analysis...")
-        analyze_leveraged_etfs()
+        analyze_leveraged_etfs(persist_mode=persist_mode)
     else:
         print("Running comprehensive ETF analysis (Leveraged, Country, Sector)...")
-        analyze_all_etfs()
+        analyze_all_etfs(persist_mode=persist_mode)
 
