@@ -320,6 +320,8 @@ def root():
         "endpoints": {
             "/api/etf-performance": "Get all ETF performance data in JSON format",
             "/api/etf-performance/group/{group}": "Get ETF performance data for a specific group",
+            "/api/top-worst-performers": "Get top 10 and worst 10 performers for latest or specific date",
+            "/api/commentary/{ticker}": "Get AI commentary for a specific ETF ticker",
             "/api/india-etf-performance": "Get all India ETF performance data in JSON format",
             "/api/india-etf-performance/group/{group}": "Get India ETF performance data for a specific group",
             "/api/db-activity/summary": "Row counts for every table in the database",
@@ -426,6 +428,106 @@ def health_check():
         "data_source": source,
         "timestamp": datetime.now().isoformat()
     }
+
+
+@app.get("/api/top-worst-performers")
+def get_top_worst_performers(date: str = None):
+    """Get top 10 and worst 10 performers for a specific date or latest analysis."""
+    if mysql is None:
+        raise HTTPException(status_code=503, detail="mysql.connector is not installed")
+    
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        # Get the analysis date
+        if date:
+            try:
+                analysis_date = datetime.strptime(date, "%Y-%m-%d").date()
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD")
+        else:
+            # Get most recent analysis date
+            cursor.execute("SELECT MAX(analysis_date) as latest_date FROM etf_top_worst_performers")
+            result = cursor.fetchone()
+            if not result or not result['latest_date']:
+                raise HTTPException(status_code=404, detail="No top/worst performers data found")
+            analysis_date = result['latest_date']
+        
+        # Fetch top performers
+        cursor.execute("""
+            SELECT * FROM etf_top_worst_performers
+            WHERE analysis_date = %s AND performer_type = 'top'
+            ORDER BY rank_position
+        """, (analysis_date,))
+        top_performers = cursor.fetchall()
+        
+        # Fetch worst performers
+        cursor.execute("""
+            SELECT * FROM etf_top_worst_performers
+            WHERE analysis_date = %s AND performer_type = 'worst'
+            ORDER BY rank_position
+        """, (analysis_date,))
+        worst_performers = cursor.fetchall()
+        
+        # Convert Decimal and datetime objects to JSON-safe types
+        for performer_list in [top_performers, worst_performers]:
+            for p in performer_list:
+                for key, value in p.items():
+                    if isinstance(value, datetime):
+                        p[key] = value.isoformat()
+                    elif hasattr(value, '__float__'):  # Decimal
+                        p[key] = float(value) if value is not None else None
+        
+        return {
+            "analysis_date": analysis_date.isoformat(),
+            "top_performers": top_performers,
+            "worst_performers": worst_performers
+        }
+        
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.get("/api/commentary/{ticker}")
+def get_etf_commentary(ticker: str):
+    """Get AI commentary for a specific ETF."""
+    if mysql is None:
+        raise HTTPException(status_code=503, detail="mysql.connector is not installed")
+    
+    db_cfg = load_db_config()
+    conn = mysql.connector.connect(**db_cfg)
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        # Get most recent commentary for this ticker
+        cursor.execute("""
+            SELECT ticker, performer_type, commentary, fetch_date, fetch_timestamp, source
+            FROM etf_ai_commentary
+            WHERE ticker = %s
+            ORDER BY fetch_date DESC
+            LIMIT 1
+        """, (ticker.upper(),))
+        
+        result = cursor.fetchone()
+        
+        if not result:
+            raise HTTPException(status_code=404, detail=f"No commentary found for {ticker}")
+        
+        # Convert datetime objects to ISO format
+        if result['fetch_date']:
+            result['fetch_date'] = result['fetch_date'].isoformat()
+        if result['fetch_timestamp']:
+            result['fetch_timestamp'] = result['fetch_timestamp'].isoformat()
+        
+        return result
+        
+    finally:
+        cursor.close()
+        conn.close()
+
 
 @app.get("/api/etf-performance")
 def get_etf_performance():
@@ -1008,11 +1110,75 @@ def dashboard():
     avg_1month = df['1_Month_Performance_%'].mean()
     avg_ytd = df['YTD_Performance_%'].mean()
     
-    # Top 10 performers
+    # Top 10 and worst 10 performers
     top_10 = df.nlargest(10, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', 'AUM', '1_Week_Performance_%', '1_Month_Performance_%']]
+    worst_10 = df.nsmallest(10, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', 'AUM', '1_Week_Performance_%', '1_Month_Performance_%']]
     
-    # Create top performers table HTML
-    top_performers_html = top_10.to_html(index=False, classes='table table-striped', border=0)
+    # Create top performers table HTML with commentary link
+    top_performers_rows = []
+    for idx, row in top_10.iterrows():
+        ticker = row['ETF_Ticker']
+        top_performers_rows.append(f"""
+        <tr>
+            <td><a href="#" onclick="showCommentary('{ticker}'); return false;" class="ticker-link">{ticker}</a></td>
+            <td>{row['ETF_Name']}</td>
+            <td>{row['Group']}</td>
+            <td>{row['AUM'] if pd.notna(row['AUM']) else 'N/A'}</td>
+            <td style="color: green; font-weight: bold;">{row['1_Week_Performance_%']:.2f}%</td>
+            <td>{row['1_Month_Performance_%']:.2f}%</td>
+        </tr>
+        """)
+    
+    top_performers_html = f"""
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Ticker</th>
+                <th>Name</th>
+                <th>Group</th>
+                <th>AUM</th>
+                <th>1-Week %</th>
+                <th>1-Month %</th>
+            </tr>
+        </thead>
+        <tbody>
+            {''.join(top_performers_rows)}
+        </tbody>
+    </table>
+    """
+    
+    # Create worst performers table HTML with commentary link
+    worst_performers_rows = []
+    for idx, row in worst_10.iterrows():
+        ticker = row['ETF_Ticker']
+        worst_performers_rows.append(f"""
+        <tr>
+            <td><a href="#" onclick="showCommentary('{ticker}'); return false;" class="ticker-link">{ticker}</a></td>
+            <td>{row['ETF_Name']}</td>
+            <td>{row['Group']}</td>
+            <td>{row['AUM'] if pd.notna(row['AUM']) else 'N/A'}</td>
+            <td style="color: red; font-weight: bold;">{row['1_Week_Performance_%']:.2f}%</td>
+            <td>{row['1_Month_Performance_%']:.2f}%</td>
+        </tr>
+        """)
+    
+    worst_performers_html = f"""
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Ticker</th>
+                <th>Name</th>
+                <th>Group</th>
+                <th>AUM</th>
+                <th>1-Week %</th>
+                <th>1-Month %</th>
+            </tr>
+        </thead>
+        <tbody>
+            {''.join(worst_performers_rows)}
+        </tbody>
+    </table>
+    """
     
     # Combine all graphs
     all_graphs = '\n'.join(graphs_html)
@@ -1113,7 +1279,100 @@ def dashboard():
                 color: #888;
                 font-style: italic;
             }}
+            .ticker-link {{
+                color: #667eea;
+                text-decoration: none;
+                font-weight: bold;
+                cursor: pointer;
+            }}
+            .ticker-link:hover {{
+                text-decoration: underline;
+            }}
+            .modal {{
+                display: none;
+                position: fixed;
+                z-index: 1000;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                overflow: auto;
+                background-color: rgba(0,0,0,0.4);
+            }}
+            .modal-content {{
+                background-color: #fefefe;
+                margin: 10% auto;
+                padding: 30px;
+                border: 1px solid #888;
+                border-radius: 10px;
+                width: 60%;
+                max-width: 600px;
+                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            }}
+            .close {{
+                color: #aaa;
+                float: right;
+                font-size: 28px;
+                font-weight: bold;
+                cursor: pointer;
+            }}
+            .close:hover,
+            .close:focus {{
+                color: #000;
+            }}
+            .commentary-text {{
+                margin-top: 20px;
+                line-height: 1.6;
+                color: #333;
+            }}
+            .loading {{
+                text-align: center;
+                color: #667eea;
+                font-style: italic;
+            }}
         </style>
+        <script>
+            function showCommentary(ticker) {{
+                var modal = document.getElementById('commentaryModal');
+                var modalTitle = document.getElementById('commentaryTitle');
+                var modalContent = document.getElementById('commentaryContent');
+                
+                modal.style.display = 'block';
+                modalTitle.textContent = ticker + ' - AI Analysis';
+                modalContent.innerHTML = '<p class=\"loading\">Loading commentary...</p>';
+                
+                fetch('/api/commentary/' + ticker)
+                    .then(response => {{
+                        if (!response.ok) {{
+                            throw new Error('Commentary not available');
+                        }}
+                        return response.json();
+                    }})
+                    .then(data => {{
+                        var performerBadge = data.performer_type === 'top' 
+                            ? '<span style=\"background: #2ecc71; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.9em;\">Top Performer</span>'
+                            : '<span style=\"background: #e74c3c; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.9em;\">Worst Performer</span>';
+                        
+                        var dateInfo = '<p style=\"color: #888; font-size: 0.9em; margin-top: 10px;\">Analysis Date: ' + data.fetch_date + '</p>';
+                        
+                        modalContent.innerHTML = performerBadge + '<div class=\"commentary-text\">' + data.commentary + '</div>' + dateInfo;
+                    }})
+                    .catch(error => {{
+                        modalContent.innerHTML = '<p style=\"color: #e74c3c;\">Commentary not available for this ETF.</p>';
+                    }});
+            }}
+            
+            function closeModal() {{
+                document.getElementById('commentaryModal').style.display = 'none';
+            }}
+            
+            window.onclick = function(event) {{
+                var modal = document.getElementById('commentaryModal');
+                if (event.target == modal) {{
+                    modal.style.display = 'none';
+                }}
+            }}
+        </script>
     </head>
     <body>
         <div class="container-fluid">
@@ -1155,6 +1414,11 @@ def dashboard():
                 {top_performers_html}
             </div>
             
+            <div class="graph-container">
+                <h2>📉 Worst 10 Performers (1-Week)</h2>
+                {worst_performers_html}
+            </div>
+            
             <h2>📈 Performance by Group</h2>
             
             {all_graphs}
@@ -1170,6 +1434,15 @@ def dashboard():
                     <a href="/docs" class="btn btn-secondary">API Documentation</a>
                 </p>
                 <p class="text-muted small">ETF Performance Service v1.0.0</p>
+            </div>
+        </div>
+        
+        <!-- Commentary Modal -->
+        <div id="commentaryModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal()">&times;</span>
+                <h3 id="commentaryTitle">ETF Commentary</h3>
+                <div id="commentaryContent"></div>
             </div>
         </div>
     </body>

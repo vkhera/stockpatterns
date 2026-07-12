@@ -1,0 +1,4130 @@
+======================================================================
+                         DAILY DEALS ANALYZER                         
+======================================================================
+
+This tool scans tickers from interest.csv and identifies
+opportunities with >55% probability of closing higher.
+
+Output will be saved to: run_13012026.txt
+
+✓ Loaded 19 ticker(s) from interest.csv
+
+======================================================================
+               SCANNING 19 TICKER(S) FOR OPPORTUNITIES                
+======================================================================
+
+[1/19] Processing DUSL...
+
+======================================================================
+========================== ANALYZING: DUSL ===========================
+======================================================================
+
+[1/3] Fetching data for DUSL...
+
+============================================================
+DATA FETCHER - DUSL
+============================================================
+
+Found existing data: data\DUSL_daily_20260113_134927.csv
+Date range: 2017-05-03 to 2026-01-13
+Total rows: 2187
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for DUSL (period: 60d)...
+Downloaded 922 minute data points
+
+Saved daily data: data\DUSL_daily_20260113_135346.csv
+Saved minute data: data\DUSL_minute_20260113_135346.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2187 daily records
+
+[2/3] Analyzing patterns for DUSL...
+
+============================================================
+PATTERN ANALYSIS FOR DUSL
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Thursday                223         439  50.797267
+Monday                  206         410  50.243902
+Wednesday               219         447  48.993289
+Friday                  210         441  47.619048
+Tuesday                 205         450  45.555556
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+January                99         171  57.894737
+July                  106         190  55.789474
+February               82         153  53.594771
+November               97         184  52.717391
+March                  90         174  51.724138
+May                    95         190  50.000000
+August                 95         200  47.500000
+October                95         200  47.500000
+April                  74         166  44.578313
+June                   81         188  43.085106
+December               79         188  42.021277
+September              70         183  38.251366
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +6.81%       +7.85%     55.6%      18.49%     9       
+February     +0.73%       -1.37%     37.5%      18.02%     8       
+March        -5.27%       -3.78%     37.5%      25.26%     8       
+April        +1.42%       -3.89%     37.5%      20.39%     8       
+May          +3.27%       +4.04%     66.7%      14.36%     9       
+June         +3.18%       +1.73%     55.6%      18.17%     9       
+July         +9.77%       +8.78%     77.8%      11.46%     9       
+August       +1.38%       +0.56%     55.6%      11.07%     9       
+September    -2.15%       +6.97%     55.6%      16.05%     9       
+October      +0.68%       -0.44%     44.4%      19.78%     9       
+November     +14.34%      +10.77%    77.8%      16.83%     9       
+December     -3.46%       +0.08%     55.6%      18.32%     9       
+
+--------------------------------------------------------------------------------
+Best performing month:  November (avg: +14.34%)
+Worst performing month: March (avg: -5.27%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • May: +3.27% average, 66.7% win rate (n=9)
+  • July: +9.77% average, 77.8% win rate (n=9)
+  • November: +14.34% average, 77.8% win rate (n=9)
+
+Analysis period: 2017 - 2026 (10 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +6.81%
+Historical January Median:  +7.85%
+Historical January Win Rate: 55.6%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $68.21
+  Current price:     $79.35
+  MTD Return:        +16.33%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+16.33%) exceeds historical average (+6.81%)
+  Outperformance: +9.52% (139.9% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 50.8% chance of another positive day (n=1062)
+After a negative day: 46.6% chance of positive day (n=1124)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     265         606  43.729373
+Gap_Down                 333         657  50.684932
+Gap_Up                   465         924  50.324675
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 51.6% positive (n=494)
+Last week of month: 49.7% positive (n=674)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               16             25  64.000000
+14               84            139  60.431655
+15               97            158  61.392405
+16               73            130  56.153846
+17               79            136  58.088235
+18               49             86  56.976744
+19               61            100  61.000000
+20               86            148  58.108108
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 58.7% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for DUSL...
+
+======================================================================
+                       EOD PREDICTION FOR DUSL                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:46 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for DUSL...
+Fetched 20 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $79.35
+Today's Open:     $78.70
+Current Price:    $79.22
+Intraday Change:  +0.66%
+Gap at Open:      -0.81%
+Position in Range: 46.4% (Low=$78.70, High=$79.82)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              48.6% (weight: 0.15, n=2187)
+  • Tuesday Pattern                 45.6% (weight: 0.25, n=450)
+  • Gap Down Pattern                50.7% (weight: 0.20, n=657)
+  • Positive Momentum               58.0% (weight: 0.15, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 50.0%
+Probability of NEGATIVE close: 50.0%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $78.54 - $79.62
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for DUSL...
+   Debug: Found 922 5-minute bars to analyze
+
+⚠ Insufficient intraday data for time-based predictions
+   (Need at least 5 days of 5-minute data)
+
+→ DUSL: No clear signal (50.0%)
+
+[2/19] Processing TNA...
+
+======================================================================
+=========================== ANALYZING: TNA ===========================
+======================================================================
+
+[1/3] Fetching data for TNA...
+
+============================================================
+DATA FETCHER - TNA
+============================================================
+
+Found existing data: data\TNA_daily_20260113_134928.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for TNA (period: 60d)...
+Downloaded 4579 minute data points
+
+Saved daily data: data\TNA_daily_20260113_135347.csv
+Saved minute data: data\TNA_minute_20260113_135347.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for TNA...
+
+============================================================
+PATTERN ANALYSIS FOR TNA
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                  248         469  52.878465
+Friday                  261         506  51.581028
+Wednesday               261         514  50.778210
+Thursday                250         505  49.504950
+Tuesday                 253         518  48.841699
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+February              113         192  58.854167
+November              111         205  54.146341
+July                  113         210  53.809524
+May                   114         213  53.521127
+June                  111         210  52.857143
+March                 113         219  51.598174
+January               103         200  51.500000
+August                114         223  51.121076
+April                  97         206  47.087379
+December               97         209  46.411483
+September              92         204  45.098039
+October                95         221  42.986425
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +4.96%       +4.47%     63.6%      19.27%     11      
+February     -0.88%       +0.66%     60.0%      12.93%     10      
+March        -9.04%       -5.08%     40.0%      23.67%     10      
+April        +0.80%       +2.04%     60.0%      23.38%     10      
+May          +3.45%       +1.00%     50.0%      14.52%     10      
+June         +3.96%       +3.38%     60.0%      14.52%     10      
+July         +10.33%      +6.37%     80.0%      14.57%     10      
+August       +1.20%       -0.93%     50.0%      13.68%     10      
+September    -2.85%       -2.47%     50.0%      14.37%     10      
+October      -1.57%       +2.44%     60.0%      16.81%     10      
+November     +15.36%      +7.82%     90.0%      21.36%     10      
+December     -0.91%       -0.44%     50.0%      22.27%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  November (avg: +15.36%)
+Worst performing month: March (avg: -9.04%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +4.96% average, 63.6% win rate (n=11)
+  • July: +10.33% average, 80.0% win rate (n=10)
+  • November: +15.36% average, 90.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +4.96%
+Historical January Median:  +4.47%
+Historical January Win Rate: 63.6%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $46.33
+  Current price:     $54.10
+  MTD Return:        +16.77%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+16.77%) exceeds historical average (+4.96%)
+  Outperformance: +11.81% (237.9% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 49.6% chance of another positive day (n=1273)
+After a negative day: 51.8% chance of positive day (n=1238)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     298         623  47.833066
+Gap_Down                 415         812  51.108374
+Gap_Up                   560        1077  51.996286
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 51.9% positive (n=568)
+Last week of month: 49.9% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               24             66  36.363636
+14              192            426  45.070423
+15              336            720  46.666667
+16              336            720  46.666667
+17              334            716  46.648045
+18              324            695  46.618705
+19              324            684  47.368421
+20              276            552  50.000000
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 47.2% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for TNA...
+
+======================================================================
+                        EOD PREDICTION FOR TNA                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:47 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for TNA...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $54.10
+Today's Open:     $54.80
+Current Price:    $54.69
+Intraday Change:  -0.20%
+Gap at Open:      +1.29%
+Position in Range: 72.5% (Low=$53.61, High=$55.10)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              50.7% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 48.8% (weight: 0.25, n=518)
+  • Gap Up Pattern                  52.0% (weight: 0.20, n=1077)
+  • Negative Momentum               42.0% (weight: 0.15, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 48.7%
+Probability of NEGATIVE close: 51.3%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $54.42 - $54.91
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for TNA...
+   Debug: Found 4579 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR TNA                        
+================================================================================
+
+Current Time: 01:53 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $54.69      $54.46         -0.43%      DOWN        81.8%
+03:00 PM     $54.69      $54.72         +0.05%      UP          63.6%
+03:30 PM     $54.69      $54.52         -0.31%      DOWN        54.5%
+
+================================================================================
+
+→ TNA: No clear signal (48.7%)
+
+[3/19] Processing TQQQ...
+
+======================================================================
+========================== ANALYZING: TQQQ ===========================
+======================================================================
+
+[1/3] Fetching data for TQQQ...
+
+============================================================
+DATA FETCHER - TQQQ
+============================================================
+
+Found existing data: data\TQQQ_daily_20260113_134929.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for TQQQ (period: 60d)...
+Downloaded 4581 minute data points
+
+Saved daily data: data\TQQQ_daily_20260113_135349.csv
+Saved minute data: data\TQQQ_minute_20260113_135349.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for TQQQ...
+
+============================================================
+PATTERN ANALYSIS FOR TQQQ
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                  279         469  59.488273
+Friday                  275         506  54.347826
+Tuesday                 279         518  53.861004
+Wednesday               274         514  53.307393
+Thursday                261         505  51.683168
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+July                  125         210  59.523810
+February              114         192  59.375000
+May                   124         213  58.215962
+January               114         200  57.000000
+June                  118         210  56.190476
+August                124         223  55.605381
+November              111         205  54.146341
+March                 114         219  52.054795
+September             105         204  51.470588
+December              107         209  51.196172
+October               112         221  50.678733
+April                 100         206  48.543689
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +8.95%       +5.56%     81.8%      16.92%     11      
+February     -2.13%       -4.26%     30.0%      10.88%     10      
+March        -0.76%       +2.76%     60.0%      20.48%     10      
+April        +3.53%       +2.02%     60.0%      24.98%     10      
+May          +9.24%       +15.08%    70.0%      17.03%     10      
+June         +7.23%       +17.12%    70.0%      17.33%     10      
+July         +12.57%      +10.17%    90.0%      13.52%     10      
+August       +4.26%       +3.37%     70.0%      13.39%     10      
+September    -4.76%       -1.27%     40.0%      15.73%     10      
+October      +1.10%       +1.21%     50.0%      15.61%     10      
+November     +9.47%       +6.65%     80.0%      13.85%     10      
+December     -1.43%       +1.27%     50.0%      15.90%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  July (avg: +12.57%)
+Worst performing month: September (avg: -4.76%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +8.95% average, 81.8% win rate (n=11)
+  • May: +9.24% average, 70.0% win rate (n=10)
+  • June: +7.23% average, 70.0% win rate (n=10)
+  • July: +12.57% average, 90.0% win rate (n=10)
+  • August: +4.26% average, 70.0% win rate (n=10)
+  • November: +9.47% average, 80.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +8.95%
+Historical January Median:  +5.56%
+Historical January Win Rate: 81.8%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $54.17
+  Current price:     $55.69
+  MTD Return:        +2.81%
+
+Target Achievement:
+  ⚠ TARGET NOT YET ACHIEVED
+  Current return (+2.81%) below historical average (+8.95%)
+  Shortfall: -6.15% (68.7% below target)
+  Need +5.98% gain from current price to reach target
+  Target EOMonth price: $59.02
+
+Status:
+  📊 January is positive but BELOW historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 52.8% chance of another positive day (n=1368)
+After a negative day: 56.5% chance of positive day (n=1143)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     352         644  54.658385
+Gap_Down                 435         792  54.924242
+Gap_Up                   581        1076  53.996283
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 57.7% positive (n=568)
+Last week of month: 52.6% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               42             66  63.636364
+14              246            426  57.746479
+15              408            720  56.666667
+16              407            719  56.606398
+17              408            720  56.666667
+18              383            694  55.187320
+19              384            684  56.140351
+20              300            552  54.347826
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 56.0% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for TQQQ...
+
+======================================================================
+                       EOD PREDICTION FOR TQQQ                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:49 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for TQQQ...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $55.69
+Today's Open:     $55.90
+Current Price:    $55.30
+Intraday Change:  -1.07%
+Gap at Open:      +0.37%
+Position in Range: 19.3% (Low=$55.01, High=$56.50)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              54.5% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 53.9% (weight: 0.25, n=518)
+  • Strong Downward Momentum        35.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 46.7%
+Probability of NEGATIVE close: 53.3%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $55.02 - $56.01
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for TQQQ...
+   Debug: Found 4581 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR TQQQ                       
+================================================================================
+
+Current Time: 01:53 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $55.29      $55.26         -0.05%      DOWN        54.5%
+03:00 PM     $55.29      $55.25         -0.06%      DOWN        45.5%
+03:30 PM     $55.29      $55.13         -0.28%      DOWN        45.5%
+
+================================================================================
+
+→ TQQQ: No clear signal (46.7%)
+
+[4/19] Processing FNGU...
+
+======================================================================
+========================== ANALYZING: FNGU ===========================
+======================================================================
+
+[1/3] Fetching data for FNGU...
+
+============================================================
+DATA FETCHER - FNGU
+============================================================
+
+Found existing data: data\FNGU_daily_20260113_134930.csv
+Date range: 2025-02-20 to 2026-01-13
+Total rows: 226
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for FNGU (period: 60d)...
+Downloaded 4579 minute data points
+
+Saved daily data: data\FNGU_daily_20260113_135350.csv
+Saved minute data: data\FNGU_minute_20260113_135350.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 226 daily records
+
+[2/3] Analyzing patterns for FNGU...
+
+============================================================
+PATTERN ANALYSIS FOR FNGU
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                   28          45  62.222222
+Wednesday                26          46  56.521739
+Tuesday                  26          47  55.319149
+Friday                   24          45  53.333333
+Thursday                 16          43  37.209302
+
+✓ PATTERN FOUND: Mondays end positive 62.2% of the time (n=45)
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+May                    15          21  71.428571
+March                  12          21  57.142857
+September              12          21  57.142857
+October                13          23  56.521739
+December               12          22  54.545455
+November               10          19  52.631579
+April                  11          21  52.380952
+August                 11          21  52.380952
+June                   10          20  50.000000
+January                 4           8  50.000000
+July                    8          22  36.363636
+February                2           7  28.571429
+
+✓ PATTERN FOUND: May ends positive 71.4% of the time (n=21)
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      -3.32%       -3.32%     0.0%       nan%       1       
+February     -20.60%      -20.60%    0.0%       nan%       1       
+March        -33.35%      -33.35%    0.0%       nan%       1       
+April        +11.30%      +11.30%    100.0%     nan%       1       
+May          +26.31%      +26.31%    100.0%     nan%       1       
+June         +27.12%      +27.12%    100.0%     nan%       1       
+July         +3.48%       +3.48%     100.0%     nan%       1       
+August       +4.04%       +4.04%     100.0%     nan%       1       
+September    +22.19%      +22.19%    100.0%     nan%       1       
+October      +14.14%      +14.14%    100.0%     nan%       1       
+November     -11.14%      -11.14%    0.0%       nan%       1       
+December     -13.37%      -13.37%    0.0%       nan%       1       
+
+--------------------------------------------------------------------------------
+Best performing month:  June (avg: +27.12%)
+Worst performing month: March (avg: -33.35%)
+
+Analysis period: 2025 - 2026 (2 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: -3.32%
+Historical January Median:  -3.32%
+Historical January Win Rate: 0.0%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $25.90
+  Current price:     $25.04
+  MTD Return:        -3.32%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (-3.32%) exceeds historical average (-3.32%)
+  Outperformance: +0.00% (0.0% above target)
+
+Status:
+  📉 January is negative (historical average also negative)
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 48.3% chance of another positive day (n=120)
+After a negative day: 59.0% chance of positive day (n=105)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                      22          42  52.380952
+Gap_Down                  50          83  60.240964
+Gap_Up                    48         101  47.524752
+
+✓ PATTERN FOUND: After Gap_Down, 60.2% chance of positive close (n=83)
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 55.8% positive (n=52)
+Last week of month: 60.0% positive (n=70)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               42             66  63.636364
+14              240            426  56.338028
+15              396            720  55.000000
+16              396            720  55.000000
+17              392            716  54.748603
+18              372            695  53.525180
+19              372            684  54.385965
+20              288            552  52.173913
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 54.2% end positive (n=60)
+
+Patterns saved to: data\FNGU_patterns_20260113_135351.json
+
+============================================================
+FOUND 3 PATTERN(S) WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for FNGU...
+
+======================================================================
+                       EOD PREDICTION FOR FNGU                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:51 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for FNGU...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $25.04
+Today's Open:     $25.25
+Current Price:    $24.88
+Intraday Change:  -1.47%
+Gap at Open:      +0.84%
+Position in Range: 29.4% (Low=$24.58, High=$25.60)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              53.1% (weight: 0.15, n=226)
+  • Tuesday Pattern                 55.3% (weight: 0.25, n=47)
+  • Gap Up Pattern                  47.5% (weight: 0.20, n=101)
+  • Strong Downward Momentum        35.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 47.1%
+Probability of NEGATIVE close: 52.9%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $24.76 - $25.30
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for FNGU...
+   Debug: Found 4579 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR FNGU                       
+================================================================================
+
+Current Time: 01:53 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $24.88      $24.83         -0.21%      DOWN        63.6%
+03:00 PM     $24.88      $24.79         -0.36%      DOWN        81.8%
+03:30 PM     $24.88      $24.74         -0.55%      DOWN        63.6%
+
+================================================================================
+
+→ FNGU: No clear signal (47.1%)
+
+[5/19] Processing BULZ...
+
+======================================================================
+========================== ANALYZING: BULZ ===========================
+======================================================================
+
+[1/3] Fetching data for BULZ...
+
+============================================================
+DATA FETCHER - BULZ
+============================================================
+
+Found existing data: data\BULZ_daily_20260113_134931.csv
+Date range: 2021-08-18 to 2026-01-13
+Total rows: 1106
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for BULZ (period: 60d)...
+Downloaded 4100 minute data points
+
+Saved daily data: data\BULZ_daily_20260113_135352.csv
+Saved minute data: data\BULZ_minute_20260113_135352.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 1106 daily records
+
+[2/3] Analyzing patterns for BULZ...
+
+============================================================
+PATTERN ANALYSIS FOR BULZ
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                  125         206  60.679612
+Friday                  121         224  54.017857
+Wednesday               119         227  52.422907
+Tuesday                 120         229  52.401747
+Thursday                108         220  49.090909
+
+✓ PATTERN FOUND: Mondays end positive 60.7% of the time (n=206)
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+October                66         110  60.000000
+July                   50          84  59.523810
+May                    49          86  56.976744
+June                   45          81  55.555556
+February               42          77  54.545455
+December               56         106  52.830189
+January                47          89  52.808989
+March                  45          87  51.724138
+August                 51          99  51.515152
+September              53         103  51.456311
+April                  40          82  48.780488
+November               49         102  48.039216
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +7.76%       +6.00%     80.0%      31.74%     5       
+February     -4.32%       -6.45%     25.0%      16.36%     4       
+March        +3.20%       +0.60%     50.0%      28.92%     4       
+April        -20.09%      -13.19%    0.0%       22.11%     4       
+May          +19.82%      +21.71%    75.0%      22.72%     4       
+June         +8.73%       +23.80%    75.0%      34.20%     4       
+July         +15.53%      +11.75%    75.0%      26.17%     4       
+August       -3.48%       -7.28%     40.0%      14.86%     5       
+September    -2.93%       -16.48%    40.0%      31.27%     5       
+October      +7.54%       +1.69%     60.0%      15.58%     5       
+November     +11.60%      +12.51%    80.0%      24.39%     5       
+December     -4.50%       -1.23%     40.0%      20.03%     5       
+
+--------------------------------------------------------------------------------
+Best performing month:  May (avg: +19.82%)
+Worst performing month: April (avg: -20.09%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +7.76% average, 80.0% win rate (n=5)
+  • November: +11.60% average, 80.0% win rate (n=5)
+
+Analysis period: 2021 - 2026 (6 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +7.76%
+Historical January Median:  +6.00%
+Historical January Win Rate: 80.0%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $269.14
+  Current price:     $285.28
+  MTD Return:        +6.00%
+
+Target Achievement:
+  ⚠ TARGET NOT YET ACHIEVED
+  Current return (+6.00%) below historical average (+7.76%)
+  Shortfall: -1.76% (22.7% below target)
+  Need +1.66% gain from current price to reach target
+  Target EOMonth price: $290.02
+
+Status:
+  📊 January is positive but BELOW historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 53.3% chance of another positive day (n=593)
+After a negative day: 54.1% chance of positive day (n=512)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                      89         175  50.857143
+Gap_Down                 238         442  53.846154
+Gap_Up                   266         489  54.396728
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 57.4% positive (n=251)
+Last week of month: 51.6% positive (n=343)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               42             66  63.636364
+14              230            422  54.502370
+15              370            697  53.084648
+16              346            660  52.424242
+17              321            613  52.365416
+18              297            586  50.682594
+19              293            570  51.403509
+20              226            486  46.502058
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 51.3% end positive (n=60)
+
+Patterns saved to: data\BULZ_patterns_20260113_135352.json
+
+============================================================
+FOUND 1 PATTERN(S) WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for BULZ...
+
+======================================================================
+                       EOD PREDICTION FOR BULZ                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:52 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for BULZ...
+Fetched 51 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $285.28
+Today's Open:     $285.36
+Current Price:    $285.77
+Intraday Change:  +0.14%
+Gap at Open:      +0.03%
+Position in Range: 52.0% (Low=$280.49, High=$290.65)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              53.6% (weight: 0.15, n=1106)
+  • Tuesday Pattern                 52.4% (weight: 0.25, n=229)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 52.9%
+Probability of NEGATIVE close: 47.1%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $284.79 - $287.20
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for BULZ...
+   Debug: Found 4100 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR BULZ                       
+================================================================================
+
+Current Time: 01:53 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $285.77     $285.71        -0.02%      DOWN        45.5%
+03:00 PM     $285.77     $284.17        -0.56%      DOWN        70.0%
+03:30 PM     $285.77     $283.40        -0.83%      DOWN        37.5%
+
+================================================================================
+
+→ BULZ: No clear signal (52.9%)
+
+[6/19] Processing AGQ...
+
+======================================================================
+=========================== ANALYZING: AGQ ===========================
+======================================================================
+
+[1/3] Fetching data for AGQ...
+
+============================================================
+DATA FETCHER - AGQ
+============================================================
+
+Found existing data: data\AGQ_daily_20260113_134931.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for AGQ (period: 60d)...
+Downloaded 4579 minute data points
+
+Saved daily data: data\AGQ_daily_20260113_135353.csv
+Saved minute data: data\AGQ_minute_20260113_135353.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for AGQ...
+
+============================================================
+PATTERN ANALYSIS FOR AGQ
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Wednesday               257         514  50.000000
+Tuesday                 257         518  49.613900
+Friday                  251         506  49.604743
+Monday                  225         469  47.974414
+Thursday                240         505  47.524752
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+December              111         209  53.110048
+January               106         200  53.000000
+April                 105         206  50.970874
+July                  106         210  50.476190
+March                 109         219  49.771689
+October               109         221  49.321267
+June                  101         210  48.095238
+August                107         223  47.982063
+February               92         192  47.916667
+May                    99         213  46.478873
+November               94         205  45.853659
+September              91         204  44.607843
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +5.66%       +1.38%     54.5%      15.21%     11      
+February     -5.42%       -6.27%     30.0%      12.98%     10      
+March        +1.56%       +0.32%     50.0%      18.08%     10      
+April        +2.94%       +1.32%     50.0%      16.52%     10      
+May          +4.62%       +1.65%     60.0%      21.22%     10      
+June         -0.78%       -5.24%     30.0%      16.03%     10      
+July         +10.66%      +6.46%     70.0%      22.05%     10      
+August       +1.50%       -1.73%     40.0%      19.05%     10      
+September    -2.96%       -3.54%     50.0%      21.05%     10      
+October      +1.52%       +0.36%     60.0%      9.04%      10      
+November     -0.21%       -8.67%     30.0%      19.26%     10      
+December     +8.42%       +9.14%     70.0%      16.39%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  July (avg: +10.66%)
+Worst performing month: February (avg: -5.42%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • July: +10.66% average, 70.0% win rate (n=10)
+  • December: +8.42% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +5.66%
+Historical January Median:  +1.38%
+Historical January Win Rate: 54.5%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $170.64
+  Current price:     $242.32
+  MTD Return:        +42.01%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+42.01%) exceeds historical average (+5.66%)
+  Outperformance: +36.34% (641.7% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 48.2% chance of another positive day (n=1229)
+After a negative day: 49.8% chance of positive day (n=1282)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     266         544  48.897059
+Gap_Down                 439         909  48.294829
+Gap_Up                   525        1059  49.575071
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 50.0% positive (n=568)
+Last week of month: 48.5% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               24             66  36.363636
+14              228            426  53.521127
+15              408            720  56.666667
+16              408            720  56.666667
+17              404            716  56.424581
+18              384            695  55.251799
+19              384            684  56.140351
+20              336            552  60.869565
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 56.9% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for AGQ...
+
+======================================================================
+                        EOD PREDICTION FOR AGQ                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:53 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for AGQ...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $242.32
+Today's Open:     $239.55
+Current Price:    $235.35
+Intraday Change:  -1.75%
+Gap at Open:      -1.14%
+Position in Range: 46.5% (Low=$227.82, High=$244.03)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              49.0% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 49.6% (weight: 0.25, n=518)
+  • Gap Down Pattern                48.3% (weight: 0.20, n=909)
+  • Strong Downward Momentum        35.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 44.9%
+Probability of NEGATIVE close: 55.1%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $234.17 - $240.03
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for AGQ...
+   Debug: Found 4579 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR AGQ                        
+================================================================================
+
+Current Time: 01:53 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $235.35     $234.52        -0.35%      DOWN        36.4%
+03:00 PM     $235.35     $234.04        -0.56%      DOWN        45.5%
+03:30 PM     $235.35     $234.74        -0.26%      DOWN        54.5%
+
+================================================================================
+
+→ AGQ: No clear signal (44.9%)
+
+[7/19] Processing SNHY...
+
+======================================================================
+========================== ANALYZING: SNHY ===========================
+======================================================================
+
+[1/3] Fetching data for SNHY...
+
+============================================================
+DATA FETCHER - SNHY
+============================================================
+
+No existing data found. Fetching full 10-year dataset...
+
+Fetching daily data for SNHY...
+Date range: 2016-01-16 to 2026-01-13
+No data returned for SNHY
+
+Fetching 5-minute data for SNHY (period: 60d)...
+No minute data returned for SNHY
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+❌ No data available for SNHY
+
+[8/19] Processing TECL...
+
+======================================================================
+========================== ANALYZING: TECL ===========================
+======================================================================
+
+[1/3] Fetching data for TECL...
+
+============================================================
+DATA FETCHER - TECL
+============================================================
+
+Found existing data: data\TECL_daily_20260113_134934.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for TECL (period: 60d)...
+Downloaded 4575 minute data points
+
+Saved daily data: data\TECL_daily_20260113_135355.csv
+Saved minute data: data\TECL_minute_20260113_135355.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for TECL...
+
+============================================================
+PATTERN ANALYSIS FOR TECL
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                  276         469  58.848614
+Wednesday               274         514  53.307393
+Friday                  269         506  53.162055
+Thursday                268         505  53.069307
+Tuesday                 273         518  52.702703
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+February              117         192  60.937500
+July                  124         210  59.047619
+January               118         200  59.000000
+November              115         205  56.097561
+December              117         209  55.980861
+June                  116         210  55.238095
+May                   117         213  54.929577
+August                121         223  54.260090
+March                 117         219  53.424658
+October               109         221  49.321267
+April                  95         206  46.116505
+September              94         204  46.078431
+
+✓ PATTERN FOUND: February ends positive 60.9% of the time (n=192)
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +7.00%       +9.10%     72.7%      14.27%     11      
+February     -0.38%       -1.34%     30.0%      13.06%     10      
+March        -0.66%       +2.33%     60.0%      23.57%     10      
+April        +1.84%       -0.00%     50.0%      23.05%     10      
+May          +10.76%      +17.59%    70.0%      18.19%     10      
+June         +9.23%       +19.03%    60.0%      19.93%     10      
+July         +12.27%      +11.31%    90.0%      14.86%     10      
+August       +3.97%       +2.31%     60.0%      14.19%     10      
+September    -3.92%       +0.59%     60.0%      18.59%     10      
+October      +3.54%       +3.69%     50.0%      17.43%     10      
+November     +9.96%       +11.59%    70.0%      17.76%     10      
+December     -0.39%       +3.88%     70.0%      15.66%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  July (avg: +12.27%)
+Worst performing month: September (avg: -3.92%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +7.00% average, 72.7% win rate (n=11)
+  • May: +10.76% average, 70.0% win rate (n=10)
+  • July: +12.27% average, 90.0% win rate (n=10)
+  • November: +9.96% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +7.00%
+Historical January Median:  +9.10%
+Historical January Win Rate: 72.7%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $121.51
+  Current price:     $123.51
+  MTD Return:        +1.64%
+
+Target Achievement:
+  ⚠ TARGET NOT YET ACHIEVED
+  Current return (+1.64%) below historical average (+7.00%)
+  Shortfall: -5.36% (76.5% below target)
+  Need +5.27% gain from current price to reach target
+  Target EOMonth price: $130.02
+
+Status:
+  📊 January is positive but BELOW historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 52.1% chance of another positive day (n=1360)
+After a negative day: 56.6% chance of positive day (n=1151)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     319         587  54.344123
+Gap_Down                 453         827  54.776300
+Gap_Up                   588        1098  53.551913
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 58.1% positive (n=568)
+Last week of month: 51.9% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               42             66  63.636364
+14              252            426  59.154930
+15              420            720  58.333333
+16              420            720  58.333333
+17              413            713  57.924264
+18              395            694  56.916427
+19              396            684  57.894737
+20              312            552  56.521739
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 57.7% end positive (n=60)
+
+Patterns saved to: data\TECL_patterns_20260113_135356.json
+
+============================================================
+FOUND 1 PATTERN(S) WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for TECL...
+
+======================================================================
+                       EOD PREDICTION FOR TECL                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:56 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for TECL...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $123.51
+Today's Open:     $123.80
+Current Price:    $122.64
+Intraday Change:  -0.94%
+Gap at Open:      +0.24%
+Position in Range: 19.4% (Low=$121.88, High=$125.80)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              54.1% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 52.7% (weight: 0.25, n=518)
+  • Negative Momentum               42.0% (weight: 0.15, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 50.2%
+Probability of NEGATIVE close: 49.8%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $122.03 - $124.05
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for TECL...
+   Debug: Found 4575 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR TECL                       
+================================================================================
+
+Current Time: 01:53 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $122.64     $122.49        -0.12%      DOWN        63.6%
+03:00 PM     $122.64     $122.52        -0.10%      DOWN        36.4%
+03:30 PM     $122.64     $122.05        -0.48%      DOWN        54.5%
+
+================================================================================
+
+→ TECL: No clear signal (50.2%)
+
+[9/19] Processing ARKK...
+
+======================================================================
+========================== ANALYZING: ARKK ===========================
+======================================================================
+
+[1/3] Fetching data for ARKK...
+
+============================================================
+DATA FETCHER - ARKK
+============================================================
+
+Found existing data: data\ARKK_daily_20260113_134936.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for ARKK (period: 60d)...
+Downloaded 4579 minute data points
+
+Saved daily data: data\ARKK_daily_20260113_135357.csv
+Saved minute data: data\ARKK_minute_20260113_135357.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for ARKK...
+
+============================================================
+PATTERN ANALYSIS FOR ARKK
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                  235         469  50.106610
+Tuesday                 252         518  48.648649
+Thursday                244         505  48.316832
+Friday                  243         506  48.023715
+Wednesday               242         514  47.081712
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+November              107         205  52.195122
+June                  109         210  51.904762
+July                  107         210  50.952381
+January               100         200  50.000000
+February               95         192  49.479167
+May                   104         213  48.826291
+August                107         223  47.982063
+October               104         221  47.058824
+September              96         204  47.058824
+March                 101         219  46.118721
+December               95         209  45.454545
+April                  91         206  44.174757
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +4.72%       +7.98%     72.7%      13.31%     11      
+February     +0.24%       +0.78%     60.0%      6.63%      10      
+March        -4.31%       -3.32%     30.0%      8.69%      10      
+April        -1.32%       -0.76%     40.0%      15.32%     10      
+May          +3.42%       +5.50%     60.0%      10.39%     10      
+June         +7.70%       +6.27%     80.0%      10.45%     10      
+July         +4.76%       +4.61%     70.0%      6.95%      10      
+August       +1.96%       +0.39%     50.0%      9.82%      10      
+September    -0.60%       -3.32%     30.0%      8.99%      10      
+October      -2.09%       -1.02%     50.0%      7.30%      10      
+November     +6.99%       +3.48%     70.0%      15.42%     10      
+December     -2.26%       -0.71%     40.0%      10.13%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  June (avg: +7.70%)
+Worst performing month: March (avg: -4.31%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +4.72% average, 72.7% win rate (n=11)
+  • June: +7.70% average, 80.0% win rate (n=10)
+  • July: +4.76% average, 70.0% win rate (n=10)
+  • November: +6.99% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +4.72%
+Historical January Median:  +7.98%
+Historical January Win Rate: 72.7%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $78.14
+  Current price:     $82.79
+  MTD Return:        +5.95%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+5.95%) exceeds historical average (+4.72%)
+  Outperformance: +1.23% (26.0% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 46.9% chance of another positive day (n=1216)
+After a negative day: 49.8% chance of positive day (n=1295)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     460         963  47.767394
+Gap_Down                 303         615  49.268293
+Gap_Up                   453         934  48.501071
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 50.9% positive (n=568)
+Last week of month: 47.3% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               30             66  45.454545
+14              198            426  46.478873
+15              336            720  46.666667
+16              336            720  46.666667
+17              332            716  46.368715
+18              312            695  44.892086
+19              312            684  45.614035
+20              252            552  45.652174
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 46.0% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for ARKK...
+
+======================================================================
+                       EOD PREDICTION FOR ARKK                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:57 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for ARKK...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $82.79
+Today's Open:     $82.94
+Current Price:    $82.91
+Intraday Change:  -0.04%
+Gap at Open:      +0.18%
+Position in Range: 83.4% (Low=$81.87, High=$83.12)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              48.4% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 48.6% (weight: 0.25, n=518)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 48.6%
+Probability of NEGATIVE close: 51.4%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $82.50 - $83.11
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for ARKK...
+   Debug: Found 4579 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR ARKK                       
+================================================================================
+
+Current Time: 01:53 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $82.91      $82.79         -0.15%      DOWN        72.7%
+03:00 PM     $82.91      $82.75         -0.20%      DOWN        45.5%
+03:30 PM     $82.91      $82.60         -0.37%      DOWN        54.5%
+
+================================================================================
+
+→ ARKK: No clear signal (48.6%)
+
+[10/19] Processing EURL...
+
+======================================================================
+========================== ANALYZING: EURL ===========================
+======================================================================
+
+[1/3] Fetching data for EURL...
+
+============================================================
+DATA FETCHER - EURL
+============================================================
+
+Found existing data: data\EURL_daily_20260113_134937.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for EURL (period: 60d)...
+Downloaded 1479 minute data points
+
+Saved daily data: data\EURL_daily_20260113_135358.csv
+Saved minute data: data\EURL_minute_20260113_135358.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for EURL...
+
+============================================================
+PATTERN ANALYSIS FOR EURL
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Friday                  281         506  55.533597
+Thursday                264         505  52.277228
+Wednesday               268         514  52.140078
+Monday                  244         469  52.025586
+Tuesday                 256         518  49.420849
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+January               116         200  58.000000
+March                 123         219  56.164384
+May                   118         213  55.399061
+February              104         192  54.166667
+April                 111         206  53.883495
+July                  113         210  53.809524
+October               115         221  52.036199
+November              105         205  51.219512
+June                  106         210  50.476190
+August                110         223  49.327354
+December              103         209  49.282297
+September              89         204  43.627451
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +6.03%       +7.68%     63.6%      13.74%     11      
+February     -4.03%       -3.42%     40.0%      13.27%     10      
+March        -1.91%       +0.59%     50.0%      19.99%     10      
+April        +6.68%       +9.52%     80.0%      13.55%     10      
+May          +4.04%       +8.49%     60.0%      14.28%     10      
+June         -3.40%       -5.29%     40.0%      13.97%     10      
+July         +6.12%       +8.67%     80.0%      9.04%      10      
+August       -1.06%       +0.36%     50.0%      10.95%     10      
+September    -3.46%       +1.14%     60.0%      12.57%     10      
+October      -3.17%       -4.67%     40.0%      15.13%     10      
+November     +7.81%       +0.18%     50.0%      22.26%     10      
+December     +4.32%       +10.38%    70.0%      12.27%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  November (avg: +7.81%)
+Worst performing month: February (avg: -4.03%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +6.03% average, 63.6% win rate (n=11)
+  • April: +6.68% average, 80.0% win rate (n=10)
+  • July: +6.12% average, 80.0% win rate (n=10)
+  • December: +4.32% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +6.03%
+Historical January Median:  +7.68%
+Historical January Win Rate: 63.6%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $42.68
+  Current price:     $44.49
+  MTD Return:        +4.23%
+
+Target Achievement:
+  ⚠ TARGET NOT YET ACHIEVED
+  Current return (+4.23%) below historical average (+6.03%)
+  Shortfall: -1.80% (29.9% below target)
+  Need +1.73% gain from current price to reach target
+  Target EOMonth price: $45.25
+
+Status:
+  📊 January is positive but BELOW historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 51.0% chance of another positive day (n=1313)
+After a negative day: 53.7% chance of positive day (n=1198)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     276         529  52.173913
+Gap_Down                 460         890  51.685393
+Gap_Up                   577        1093  52.790485
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 54.2% positive (n=568)
+Last week of month: 50.3% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               19             36  52.777778
+14               79            186  42.473118
+15              100            261  38.314176
+16               92            232  39.655172
+17               79            188  42.021277
+18               82            171  47.953216
+19               83            196  42.346939
+20               92            209  44.019139
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 42.0% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for EURL...
+
+======================================================================
+                       EOD PREDICTION FOR EURL                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:53:58 PM
+Market status: Market is open
+Time until market close: 2h 6m
+
+Fetching today's intraday data for EURL...
+Fetched 32 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $44.49
+Today's Open:     $44.86
+Current Price:    $44.67
+Intraday Change:  -0.43%
+Gap at Open:      +0.84%
+Position in Range: 66.4% (Low=$44.28, High=$44.86)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              52.3% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 49.4% (weight: 0.25, n=518)
+  • Gap Up Pattern                  52.8% (weight: 0.20, n=1093)
+  • Negative Momentum               42.0% (weight: 0.15, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 49.4%
+Probability of NEGATIVE close: 50.6%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $44.44 - $44.95
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for EURL...
+   Debug: Found 1479 5-minute bars to analyze
+
+⚠ Insufficient intraday data for time-based predictions
+   (Need at least 5 days of 5-minute data)
+
+→ EURL: No clear signal (49.4%)
+
+[11/19] Processing FAS...
+
+======================================================================
+=========================== ANALYZING: FAS ===========================
+======================================================================
+
+[1/3] Fetching data for FAS...
+
+============================================================
+DATA FETCHER - FAS
+============================================================
+
+Found existing data: data\FAS_daily_20260113_134938.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for FAS (period: 60d)...
+Downloaded 4543 minute data points
+
+Saved daily data: data\FAS_daily_20260113_135359.csv
+Saved minute data: data\FAS_minute_20260113_135359.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for FAS...
+
+============================================================
+PATTERN ANALYSIS FOR FAS
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Friday                  287         506  56.719368
+Thursday                277         505  54.851485
+Wednesday               279         514  54.280156
+Tuesday                 265         518  51.158301
+Monday                  238         469  50.746269
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+February              120         192  62.500000
+January               124         200  62.000000
+November              127         205  61.951220
+July                  117         210  55.714286
+May                   118         213  55.399061
+August                123         223  55.156951
+March                 112         219  51.141553
+June                  106         210  50.476190
+October               110         221  49.773756
+April                 100         206  48.543689
+December               96         209  45.933014
+September              93         204  45.588235
+
+✓ PATTERN FOUND: February ends positive 62.5% of the time (n=192)
+
+✓ PATTERN FOUND: January ends positive 62.0% of the time (n=200)
+
+✓ PATTERN FOUND: November ends positive 62.0% of the time (n=205)
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +6.77%       +0.14%     54.5%      12.89%     11      
+February     +1.65%       +1.24%     50.0%      16.98%     10      
+March        -8.50%       -5.71%     40.0%      24.57%     10      
+April        +4.35%       +3.94%     50.0%      20.73%     10      
+May          +3.23%       +6.17%     70.0%      11.10%     10      
+June         -0.43%       -3.79%     40.0%      14.88%     10      
+July         +9.43%       +11.55%    80.0%      8.08%      10      
+August       +3.87%       +7.79%     60.0%      9.32%      10      
+September    -4.85%       -5.74%     30.0%      9.93%      10      
+October      +3.76%       +2.29%     60.0%      15.11%     10      
+November     +16.52%      +13.32%    90.0%      18.44%     10      
+December     -0.49%       +4.22%     70.0%      15.74%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  November (avg: +16.52%)
+Worst performing month: March (avg: -8.50%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • May: +3.23% average, 70.0% win rate (n=10)
+  • July: +9.43% average, 80.0% win rate (n=10)
+  • November: +16.52% average, 90.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +6.77%
+Historical January Median:  +0.14%
+Historical January Win Rate: 54.5%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $169.24
+  Current price:     $164.27
+  MTD Return:        -2.94%
+
+Target Achievement:
+  ⚠ TARGET NOT YET ACHIEVED
+  Current return (-2.94%) below historical average (+6.77%)
+  Shortfall: -9.71% (143.4% below target)
+  Need +10.00% gain from current price to reach target
+  Target EOMonth price: $180.70
+
+Status:
+  📉 January is underperforming (negative vs positive historical average)
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 53.3% chance of another positive day (n=1346)
+After a negative day: 54.0% chance of positive day (n=1165)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     352         694  50.720461
+Gap_Down                 437         781  55.953905
+Gap_Up                   557        1037  53.712633
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 54.2% positive (n=568)
+Last week of month: 54.6% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               36             66  54.545455
+14              234            425  55.058824
+15              396            719  55.076495
+16              392            716  54.748603
+17              389            711  54.711674
+18              368            684  53.801170
+19              366            672  54.464286
+20              299            550  54.363636
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 54.5% end positive (n=60)
+
+Patterns saved to: data\FAS_patterns_20260113_135400.json
+
+============================================================
+FOUND 3 PATTERN(S) WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for FAS...
+
+======================================================================
+                        EOD PREDICTION FOR FAS                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:00 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for FAS...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $164.27
+Today's Open:     $171.04
+Current Price:    $163.68
+Intraday Change:  -4.30%
+Gap at Open:      +4.12%
+Position in Range: 13.8% (Low=$162.44, High=$171.45)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              53.6% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 51.2% (weight: 0.25, n=518)
+  • Gap Up Pattern                  53.7% (weight: 0.20, n=1037)
+  • Strong Downward Momentum        35.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 47.4%
+Probability of NEGATIVE close: 52.6%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $162.86 - $171.38
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for FAS...
+   Debug: Found 4543 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR FAS                        
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $163.68     $163.25        -0.26%      DOWN        81.8%
+03:00 PM     $163.68     $163.78        +0.06%      UP          36.4%
+03:30 PM     $163.68     $163.53        -0.09%      DOWN        72.7%
+
+================================================================================
+
+→ FAS: No clear signal (47.4%)
+
+[12/19] Processing NAIL...
+
+======================================================================
+========================== ANALYZING: NAIL ===========================
+======================================================================
+
+[1/3] Fetching data for NAIL...
+
+============================================================
+DATA FETCHER - NAIL
+============================================================
+
+Found existing data: data\NAIL_daily_20260113_134939.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for NAIL (period: 60d)...
+Downloaded 4573 minute data points
+
+Saved daily data: data\NAIL_daily_20260113_135401.csv
+Saved minute data: data\NAIL_minute_20260113_135401.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for NAIL...
+
+============================================================
+PATTERN ANALYSIS FOR NAIL
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Friday                  258         506  50.988142
+Thursday                249         505  49.306931
+Tuesday                 250         518  48.262548
+Wednesday               244         514  47.470817
+Monday                  221         469  47.121535
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+November              116         205  56.585366
+July                  115         210  54.761905
+June                  109         210  51.904762
+January               101         200  50.500000
+May                   107         213  50.234742
+August                110         223  49.327354
+April                  99         206  48.058252
+March                 101         219  46.118721
+February               88         192  45.833333
+September              93         204  45.588235
+October                96         221  43.438914
+December               87         209  41.626794
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +12.06%      +9.70%     72.7%      25.18%     11      
+February     -7.15%       -9.17%     40.0%      17.13%     10      
+March        +1.03%       +9.78%     70.0%      37.14%     10      
+April        +9.77%       -1.61%     50.0%      35.56%     10      
+May          +5.49%       +0.41%     50.0%      26.14%     10      
+June         +2.35%       -1.83%     40.0%      25.25%     10      
+July         +20.81%      +10.76%    80.0%      25.62%     10      
+August       +3.09%       -0.37%     40.0%      16.71%     10      
+September    -4.69%       -10.52%    40.0%      19.66%     10      
+October      -6.64%       -18.22%    40.0%      22.88%     10      
+November     +18.08%      +13.76%    100.0%     16.31%     10      
+December     -2.48%       -4.90%     40.0%      27.20%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  July (avg: +20.81%)
+Worst performing month: February (avg: -7.15%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +12.06% average, 72.7% win rate (n=11)
+  • July: +20.81% average, 80.0% win rate (n=10)
+  • November: +18.08% average, 100.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +12.06%
+Historical January Median:  +9.70%
+Historical January Win Rate: 72.7%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $50.30
+  Current price:     $69.09
+  MTD Return:        +37.36%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+37.36%) exceeds historical average (+12.06%)
+  Outperformance: +25.29% (209.7% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 46.8% chance of another positive day (n=1221)
+After a negative day: 50.4% chance of positive day (n=1290)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     269         593  45.362563
+Gap_Down                 413         827  49.939541
+Gap_Up                   540        1092  49.450549
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 51.6% positive (n=568)
+Last week of month: 47.7% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               30             66  45.454545
+14              192            426  45.070423
+15              324            719  45.062587
+16              324            720  45.000000
+17              322            716  44.972067
+18              309            692  44.653179
+19              300            683  43.923865
+20              239            551  43.375681
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 44.5% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for NAIL...
+
+======================================================================
+                       EOD PREDICTION FOR NAIL                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:01 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for NAIL...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $69.09
+Today's Open:     $68.96
+Current Price:    $70.25
+Intraday Change:  +1.87%
+Gap at Open:      -0.19%
+Position in Range: 100.0% (Low=$67.74, High=$70.25)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              48.6% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 48.3% (weight: 0.25, n=518)
+  • Strong Upward Momentum          65.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 54.8%
+Probability of NEGATIVE close: 45.2%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $68.82 - $70.60
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for NAIL...
+   Debug: Found 4573 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR NAIL                       
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $70.25      $70.09         -0.22%      DOWN        45.5%
+03:00 PM     $70.25      $70.94         +0.98%      UP          54.5%
+03:30 PM     $70.25      $70.92         +0.95%      UP          36.4%
+
+================================================================================
+
+→ NAIL: No clear signal (54.8%)
+
+[13/19] Processing NRGU...
+
+======================================================================
+========================== ANALYZING: NRGU ===========================
+======================================================================
+
+[1/3] Fetching data for NRGU...
+
+============================================================
+DATA FETCHER - NRGU
+============================================================
+
+Found existing data: data\NRGU_daily_20260113_134940.csv
+Date range: 2025-02-20 to 2026-01-13
+Total rows: 226
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for NRGU (period: 60d)...
+Downloaded 2093 minute data points
+
+Saved daily data: data\NRGU_daily_20260113_135402.csv
+Saved minute data: data\NRGU_minute_20260113_135402.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 226 daily records
+
+[2/3] Analyzing patterns for NRGU...
+
+============================================================
+PATTERN ANALYSIS FOR NRGU
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Thursday                 27          43  62.790698
+Tuesday                  27          47  57.446809
+Wednesday                24          46  52.173913
+Friday                   22          45  48.888889
+Monday                   20          45  44.444444
+
+✓ PATTERN FOUND: Thursdays end positive 62.8% of the time (n=43)
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+November               13          19  68.421053
+August                 14          21  66.666667
+February                4           7  57.142857
+April                  12          21  57.142857
+September              12          21  57.142857
+May                    12          21  57.142857
+June                   11          20  55.000000
+July                   12          22  54.545455
+October                10          23  43.478261
+March                   9          21  42.857143
+January                 3           8  37.500000
+December                8          22  36.363636
+
+✓ PATTERN FOUND: November ends positive 68.4% of the time (n=19)
+
+✓ PATTERN FOUND: August ends positive 66.7% of the time (n=21)
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +17.41%      +17.41%    100.0%     nan%       1       
+February     -6.04%       -6.04%     0.0%       nan%       1       
+March        +8.07%       +8.07%     100.0%     nan%       1       
+April        -46.52%      -46.52%    0.0%       nan%       1       
+May          +9.95%       +9.95%     100.0%     nan%       1       
+June         +10.62%      +10.62%    100.0%     nan%       1       
+July         +12.28%      +12.28%    100.0%     nan%       1       
+August       +18.61%      +18.61%    100.0%     nan%       1       
+September    -2.73%       -2.73%     0.0%       nan%       1       
+October      -10.51%      -10.51%    0.0%       nan%       1       
+November     +6.98%       +6.98%     100.0%     nan%       1       
+December     -9.89%       -9.89%     0.0%       nan%       1       
+
+--------------------------------------------------------------------------------
+Best performing month:  August (avg: +18.61%)
+Worst performing month: April (avg: -46.52%)
+
+Analysis period: 2025 - 2026 (2 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +17.41%
+Historical January Median:  +17.41%
+Historical January Win Rate: 100.0%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $17.50
+  Current price:     $20.55
+  MTD Return:        +17.41%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+17.41%) exceeds historical average (+17.41%)
+  Outperformance: +0.00% (0.0% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 52.1% chance of another positive day (n=119)
+After a negative day: 53.8% chance of positive day (n=106)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                      27          46  58.695652
+Gap_Down                  37          84  44.047619
+Gap_Up                    56          96  58.333333
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 48.1% positive (n=52)
+Last week of month: 62.9% positive (n=70)
+
+✓ PATTERN FOUND: Last week of month: 62.9% positive close rate (n=70)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               28             53  52.830189
+14              151            315  47.936508
+15              183            391  46.803069
+16              151            318  47.484277
+17              138            274  50.364964
+18              134            239  56.066946
+19              116            275  42.181818
+20               96            228  42.105263
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 47.4% end positive (n=60)
+
+Patterns saved to: data\NRGU_patterns_20260113_135402.json
+
+============================================================
+FOUND 4 PATTERN(S) WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for NRGU...
+
+======================================================================
+                       EOD PREDICTION FOR NRGU                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:02 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for NRGU...
+Fetched 39 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $20.55
+Today's Open:     $19.98
+Current Price:    $20.48
+Intraday Change:  +2.48%
+Gap at Open:      -2.76%
+Position in Range: 79.1% (Low=$19.62, High=$20.70)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              53.1% (weight: 0.15, n=226)
+  • Tuesday Pattern                 57.4% (weight: 0.25, n=47)
+  • Gap Down Pattern                44.0% (weight: 0.20, n=84)
+  • Strong Upward Momentum          65.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 55.7%
+Probability of NEGATIVE close: 44.3%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $19.94 - $20.58
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for NRGU...
+   Debug: Found 2093 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR NRGU                       
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $20.48      $20.41         -0.30%      DOWN        62.5%
+03:00 PM     $20.48      $20.46         -0.08%      DOWN        50.0%
+
+================================================================================
+
+→ NRGU: No clear signal (55.7%)
+
+[14/19] Processing NUGT...
+
+======================================================================
+========================== ANALYZING: NUGT ===========================
+======================================================================
+
+[1/3] Fetching data for NUGT...
+
+============================================================
+DATA FETCHER - NUGT
+============================================================
+
+Found existing data: data\NUGT_daily_20260113_134941.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for NUGT (period: 60d)...
+Downloaded 4572 minute data points
+
+Saved daily data: data\NUGT_daily_20260113_135403.csv
+Saved minute data: data\NUGT_minute_20260113_135403.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for NUGT...
+
+============================================================
+PATTERN ANALYSIS FOR NUGT
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Thursday                262         505  51.881188
+Tuesday                 263         518  50.772201
+Wednesday               256         514  49.805447
+Monday                  233         469  49.680171
+Friday                  239         506  47.233202
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+March                 121         219  55.251142
+April                 111         206  53.883495
+June                  112         210  53.333333
+January               104         200  52.000000
+October               113         221  51.131222
+July                  107         210  50.952381
+November              102         205  49.756098
+December              103         209  49.282297
+May                   104         213  48.826291
+February               89         192  46.354167
+September              93         204  45.588235
+August                 94         223  42.152466
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +8.79%       +17.79%    54.5%      20.33%     11      
+February     +0.59%       -12.38%    30.0%      45.07%     10      
+March        +6.73%       +8.60%     80.0%      31.47%     10      
+April        +19.05%      +4.70%     70.0%      47.01%     10      
+May          +0.87%       +8.26%     70.0%      19.89%     10      
+June         +4.91%       -5.06%     30.0%      32.01%     10      
+July         +9.06%       +10.17%    70.0%      14.86%     10      
+August       -1.66%       -7.05%     40.0%      30.24%     10      
+September    -5.24%       -8.85%     50.0%      21.34%     10      
+October      -2.26%       -2.69%     40.0%      12.95%     10      
+November     -1.19%       -3.98%     30.0%      24.87%     10      
+December     +5.36%       +1.54%     70.0%      13.80%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  April (avg: +19.05%)
+Worst performing month: September (avg: -5.24%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • March: +6.73% average, 80.0% win rate (n=10)
+  • April: +19.05% average, 70.0% win rate (n=10)
+  • July: +9.06% average, 70.0% win rate (n=10)
+  • December: +5.36% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +8.79%
+Historical January Median:  +17.79%
+Historical January Win Rate: 54.5%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $189.99
+  Current price:     $233.95
+  MTD Return:        +23.14%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+23.14%) exceeds historical average (+8.79%)
+  Outperformance: +14.35% (163.3% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 47.8% chance of another positive day (n=1253)
+After a negative day: 52.0% chance of positive day (n=1258)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     182         403  45.161290
+Gap_Down                 494         979  50.459653
+Gap_Up                   577        1130  51.061947
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 52.3% positive (n=568)
+Last week of month: 49.7% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               30             66  45.454545
+14              210            426  49.295775
+15              360            720  50.000000
+16              360            720  50.000000
+17              357            714  50.000000
+18              347            693  50.072150
+19              348            683  50.951684
+20              287            550  52.181818
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 50.5% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for NUGT...
+
+======================================================================
+                       EOD PREDICTION FOR NUGT                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:04 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for NUGT...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $233.95
+Today's Open:     $234.32
+Current Price:    $233.95
+Intraday Change:  -0.16%
+Gap at Open:      +0.16%
+Position in Range: 44.9% (Low=$230.27, High=$238.47)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              49.9% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 50.8% (weight: 0.25, n=518)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 50.4%
+Probability of NEGATIVE close: 49.6%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $232.78 - $234.79
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for NUGT...
+   Debug: Found 4572 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR NUGT                       
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $233.95     $233.73        -0.10%      DOWN        36.4%
+03:00 PM     $233.95     $231.91        -0.88%      DOWN        54.5%
+03:30 PM     $233.95     $231.69        -0.97%      DOWN        54.5%
+
+================================================================================
+
+→ NUGT: No clear signal (50.4%)
+
+[15/19] Processing SOXL...
+
+======================================================================
+========================== ANALYZING: SOXL ===========================
+======================================================================
+
+[1/3] Fetching data for SOXL...
+
+============================================================
+DATA FETCHER - SOXL
+============================================================
+
+Found existing data: data\SOXL_daily_20260113_134942.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for SOXL (period: 60d)...
+Downloaded 4579 minute data points
+
+Saved daily data: data\SOXL_daily_20260113_135405.csv
+Saved minute data: data\SOXL_minute_20260113_135405.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for SOXL...
+
+============================================================
+PATTERN ANALYSIS FOR SOXL
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                  260         469  55.437100
+Thursday                266         505  52.673267
+Wednesday               266         514  51.750973
+Tuesday                 265         518  51.158301
+Friday                  257         506  50.790514
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+February              108         192  56.250000
+January               112         200  56.000000
+May                   117         213  54.929577
+July                  113         210  53.809524
+November              110         205  53.658537
+March                 116         219  52.968037
+September             107         204  52.450980
+August                116         223  52.017937
+June                  106         210  50.476190
+December              103         209  49.282297
+October               107         221  48.416290
+April                  99         206  48.058252
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +10.15%      +9.35%     72.7%      22.66%     11      
+February     +3.47%       +1.98%     50.0%      14.65%     10      
+March        -4.32%       -0.00%     50.0%      24.57%     10      
+April        -6.16%       -15.29%    20.0%      28.14%     10      
+May          +19.29%      +26.34%    90.0%      25.84%     10      
+June         +6.84%       +10.98%    60.0%      29.76%     10      
+July         +14.26%      +12.38%    90.0%      21.71%     10      
+August       -0.37%       +4.57%     60.0%      13.85%     10      
+September    +0.10%       -3.31%     40.0%      21.97%     10      
+October      +1.21%       -3.46%     40.0%      23.37%     10      
+November     +19.76%      +14.64%    70.0%      26.96%     10      
+December     +2.55%       +3.46%     60.0%      21.64%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  November (avg: +19.76%)
+Worst performing month: April (avg: -6.16%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +10.15% average, 72.7% win rate (n=11)
+  • May: +19.29% average, 90.0% win rate (n=10)
+  • July: +14.26% average, 90.0% win rate (n=10)
+  • November: +19.76% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +10.15%
+Historical January Median:  +9.35%
+Historical January Win Rate: 72.7%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $45.13
+  Current price:     $56.47
+  MTD Return:        +25.12%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+25.12%) exceeds historical average (+10.15%)
+  Outperformance: +14.96% (147.4% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 50.3% chance of another positive day (n=1313)
+After a negative day: 54.6% chance of positive day (n=1198)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     193         376  51.329787
+Gap_Down                 474         928  51.077586
+Gap_Up                   647        1208  53.559603
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 56.7% positive (n=568)
+Last week of month: 51.7% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               36             66  54.545455
+14              234            426  54.929577
+15              396            720  55.000000
+16              396            720  55.000000
+17              392            716  54.748603
+18              371            695  53.381295
+19              360            684  52.631579
+20              288            552  52.173913
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 53.9% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for SOXL...
+
+======================================================================
+                       EOD PREDICTION FOR SOXL                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:05 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for SOXL...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $56.47
+Today's Open:     $55.69
+Current Price:    $56.33
+Intraday Change:  +1.16%
+Gap at Open:      -1.37%
+Position in Range: 41.1% (Low=$55.43, High=$57.63)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              52.3% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 51.2% (weight: 0.25, n=518)
+  • Gap Down Pattern                51.1% (weight: 0.20, n=928)
+  • Strong Upward Momentum          65.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 55.4%
+Probability of NEGATIVE close: 44.6%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $55.58 - $56.62
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for SOXL...
+   Debug: Found 4579 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR SOXL                       
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $56.33      $56.29         -0.08%      DOWN        45.5%
+03:00 PM     $56.33      $56.24         -0.17%      DOWN        36.4%
+03:30 PM     $56.33      $55.97         -0.64%      DOWN        36.4%
+
+================================================================================
+
+→ SOXL: No clear signal (55.4%)
+
+[16/19] Processing UTSL...
+
+======================================================================
+========================== ANALYZING: UTSL ===========================
+======================================================================
+
+[1/3] Fetching data for UTSL...
+
+============================================================
+DATA FETCHER - UTSL
+============================================================
+
+Found existing data: data\UTSL_daily_20260113_134943.csv
+Date range: 2017-05-03 to 2026-01-13
+Total rows: 2187
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for UTSL (period: 60d)...
+Downloaded 3324 minute data points
+
+Saved daily data: data\UTSL_daily_20260113_135406.csv
+Saved minute data: data\UTSL_minute_20260113_135406.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2187 daily records
+
+[2/3] Analyzing patterns for UTSL...
+
+============================================================
+PATTERN ANALYSIS FOR UTSL
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Friday                  228         441  51.700680
+Monday                  207         410  50.487805
+Thursday                218         439  49.658314
+Wednesday               221         447  49.440716
+Tuesday                 218         450  48.444444
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+March                 102         174  58.620690
+July                  106         190  55.789474
+January                92         171  53.801170
+October               103         200  51.500000
+April                  83         166  50.000000
+November               91         184  49.456522
+February               75         153  49.019608
+December               90         188  47.872340
+May                    90         190  47.368421
+June                   88         188  46.808511
+September              83         183  45.355191
+August                 89         200  44.500000
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      -0.90%       -4.76%     33.3%      10.65%     9       
+February     -7.53%       -9.53%     37.5%      14.73%     8       
+March        +8.49%       +11.76%    75.0%      25.27%     8       
+April        +3.44%       +3.65%     75.0%      9.11%      8       
+May          +4.51%       +8.20%     55.6%      13.75%     9       
+June         -4.76%       -6.22%     44.4%      10.38%     9       
+July         +10.89%      +11.95%    88.9%      7.92%      9       
+August       +2.48%       +3.58%     66.7%      11.41%     9       
+September    -3.34%       -2.78%     44.4%      16.99%     9       
+October      +4.41%       +4.88%     66.7%      6.68%      9       
+November     +5.74%       +9.52%     66.7%      9.07%      9       
+December     -3.33%       -4.28%     33.3%      16.26%     9       
+
+--------------------------------------------------------------------------------
+Best performing month:  July (avg: +10.89%)
+Worst performing month: February (avg: -7.53%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • March: +8.49% average, 75.0% win rate (n=8)
+  • April: +3.44% average, 75.0% win rate (n=8)
+  • July: +10.89% average, 88.9% win rate (n=9)
+  • August: +2.48% average, 66.7% win rate (n=9)
+  • October: +4.41% average, 66.7% win rate (n=9)
+  • November: +5.74% average, 66.7% win rate (n=9)
+
+Analysis period: 2017 - 2026 (10 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: -0.90%
+Historical January Median:  -4.76%
+Historical January Win Rate: 33.3%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $40.89
+  Current price:     $40.10
+  MTD Return:        -1.94%
+
+Target Achievement:
+  ⚠ TARGET NOT YET ACHIEVED
+  Current return (-1.94%) below historical average (-0.90%)
+  Shortfall: -1.04% (115.6% below target)
+
+Status:
+  📉 January is negative (historical average also negative)
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 50.2% chance of another positive day (n=1091)
+After a negative day: 49.7% chance of positive day (n=1095)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     425         834  50.959233
+Gap_Down                 274         562  48.754448
+Gap_Up                   393         791  49.683944
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 50.4% positive (n=494)
+Last week of month: 50.4% positive (n=674)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               12             62  19.354839
+14              142            366  38.797814
+15              227            576  39.409722
+16              209            528  39.583333
+17              190            475  40.000000
+18              162            425  38.117647
+19              169            452  37.389381
+20              182            440  41.363636
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 39.3% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for UTSL...
+
+======================================================================
+                       EOD PREDICTION FOR UTSL                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:07 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for UTSL...
+Fetched 46 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $40.10
+Today's Open:     $39.90
+Current Price:    $40.47
+Intraday Change:  +1.42%
+Gap at Open:      -0.49%
+Position in Range: 66.2% (Low=$39.44, High=$40.99)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              49.9% (weight: 0.15, n=2187)
+  • Tuesday Pattern                 48.4% (weight: 0.25, n=450)
+  • Strong Upward Momentum          65.0% (weight: 0.25, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 55.2%
+Probability of NEGATIVE close: 44.8%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $39.82 - $40.67
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for UTSL...
+   Debug: Found 3324 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR UTSL                       
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $40.47      $40.35         -0.29%      DOWN        85.7%
+03:00 PM     $40.47      $40.29         -0.43%      DOWN        33.3%
+03:30 PM     $40.47      $40.29         -0.43%      DOWN        77.8%
+
+================================================================================
+
+→ UTSL: No clear signal (55.2%)
+
+[17/19] Processing YINN...
+
+======================================================================
+========================== ANALYZING: YINN ===========================
+======================================================================
+
+[1/3] Fetching data for YINN...
+
+============================================================
+DATA FETCHER - YINN
+============================================================
+
+Found existing data: data\YINN_daily_20260113_134944.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for YINN (period: 60d)...
+Downloaded 4578 minute data points
+
+Saved daily data: data\YINN_daily_20260113_135408.csv
+Saved minute data: data\YINN_minute_20260113_135408.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for YINN...
+
+============================================================
+PATTERN ANALYSIS FOR YINN
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Monday                  248         469  52.878465
+Tuesday                 263         518  50.772201
+Friday                  252         506  49.802372
+Thursday                248         505  49.108911
+Wednesday               250         514  48.638132
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+January               120         200  60.000000
+March                 117         219  53.424658
+August                118         223  52.914798
+July                  111         210  52.857143
+February               98         192  51.041667
+October               109         221  49.321267
+May                   103         213  48.356808
+June                  101         210  48.095238
+November               98         205  47.804878
+December               99         209  47.368421
+April                  97         206  47.087379
+September              90         204  44.117647
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +10.42%      +13.82%    81.8%      21.57%     11      
+February     -2.40%       +0.02%     50.0%      22.62%     10      
+March        -6.10%       -1.00%     40.0%      18.35%     10      
+April        -4.54%       -2.49%     30.0%      12.32%     10      
+May          -1.59%       +2.64%     60.0%      13.73%     10      
+June         +3.39%       +6.32%     60.0%      13.99%     10      
+July         -1.58%       +5.77%     60.0%      20.51%     10      
+August       +0.56%       +3.28%     60.0%      13.19%     10      
+September    +1.38%       +0.79%     50.0%      29.19%     10      
+October      -8.23%       -10.52%    40.0%      19.95%     10      
+November     +6.46%       -2.94%     30.0%      30.96%     10      
+December     -2.71%       -3.18%     40.0%      14.01%     10      
+
+--------------------------------------------------------------------------------
+Best performing month:  January (avg: +10.42%)
+Worst performing month: October (avg: -8.23%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +10.42% average, 81.8% win rate (n=11)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +10.42%
+Historical January Median:  +13.82%
+Historical January Win Rate: 81.8%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $46.37
+  Current price:     $49.33
+  MTD Return:        +6.39%
+
+Target Achievement:
+  ⚠ TARGET NOT YET ACHIEVED
+  Current return (+6.39%) below historical average (+10.42%)
+  Shortfall: -4.03% (38.7% below target)
+  Need +3.79% gain from current price to reach target
+  Target EOMonth price: $51.20
+
+Status:
+  📊 January is positive but BELOW historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 49.2% chance of another positive day (n=1260)
+After a negative day: 51.2% chance of positive day (n=1251)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     153         304  50.328947
+Gap_Down                 559        1103  50.679964
+Gap_Up                   549        1105  49.683258
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 48.6% positive (n=568)
+Last week of month: 50.0% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               30             66  45.454545
+14              210            426  49.295775
+15              360            720  50.000000
+16              360            720  50.000000
+17              356            716  49.720670
+18              336            694  48.414986
+19              336            684  49.122807
+20              276            552  50.000000
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 49.5% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for YINN...
+
+======================================================================
+                       EOD PREDICTION FOR YINN                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:08 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for YINN...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $49.33
+Today's Open:     $49.30
+Current Price:    $49.01
+Intraday Change:  -0.59%
+Gap at Open:      -0.07%
+Position in Range: 55.5% (Low=$48.15, High=$49.70)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              50.2% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 50.8% (weight: 0.25, n=518)
+  • Negative Momentum               42.0% (weight: 0.15, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 48.2%
+Probability of NEGATIVE close: 51.8%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $48.76 - $49.40
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for YINN...
+   Debug: Found 4578 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR YINN                       
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $49.01      $48.92         -0.17%      DOWN        72.7%
+03:00 PM     $49.01      $49.24         +0.48%      UP          72.7%
+03:30 PM     $49.01      $49.28         +0.54%      UP          72.7%
+
+================================================================================
+
+→ YINN: No clear signal (48.2%)
+
+[18/19] Processing GLD...
+
+======================================================================
+=========================== ANALYZING: GLD ===========================
+======================================================================
+
+[1/3] Fetching data for GLD...
+
+============================================================
+DATA FETCHER - GLD
+============================================================
+
+Found existing data: data\GLD_daily_20260113_134945.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for GLD (period: 60d)...
+Downloaded 4579 minute data points
+
+Saved daily data: data\GLD_daily_20260113_135409.csv
+Saved minute data: data\GLD_minute_20260113_135409.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for GLD...
+
+============================================================
+PATTERN ANALYSIS FOR GLD
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Friday                  258         506  50.988142
+Thursday                255         505  50.495050
+Wednesday               259         514  50.389105
+Tuesday                 256         518  49.420849
+Monday                  231         469  49.253731
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+January               111         200  55.500000
+February              104         192  54.166667
+July                  113         210  53.809524
+April                 110         206  53.398058
+October               114         221  51.583710
+May                   109         213  51.173709
+December              106         209  50.717703
+March                 109         219  49.771689
+June                  101         210  48.095238
+August                107         223  47.982063
+November               89         205  43.414634
+September              86         204  42.156863
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +2.38%       +2.80%     72.7%      3.45%      11      
+February     +0.56%       -0.20%     40.0%      5.23%      10      
+March        +2.15%       +0.76%     60.0%      4.18%      10      
+April        +2.12%       +1.64%     70.0%      3.24%      10      
+May          +0.46%       +0.72%     60.0%      3.39%      10      
+June         +0.03%       -1.60%     30.0%      4.99%      10      
+July         +2.07%       +1.58%     70.0%      3.94%      10      
+August       +0.95%       +0.06%     50.0%      3.68%      10      
+September    -0.67%       -2.79%     40.0%      5.21%      10      
+October      +1.52%       +1.95%     60.0%      3.31%      10      
+November     -0.84%       -0.90%     40.0%      4.92%      10      
+December     +1.95%       +1.85%     80.0%      2.09%      10      
+
+--------------------------------------------------------------------------------
+Best performing month:  January (avg: +2.38%)
+Worst performing month: November (avg: -0.84%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +2.38% average, 72.7% win rate (n=11)
+  • April: +2.12% average, 70.0% win rate (n=10)
+  • July: +2.07% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +2.38%
+Historical January Median:  +2.80%
+Historical January Win Rate: 72.7%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $401.62
+  Current price:     $423.73
+  MTD Return:        +5.51%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+5.51%) exceeds historical average (+2.38%)
+  Outperformance: +3.13% (131.8% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 50.1% chance of another positive day (n=1259)
+After a negative day: 50.2% chance of positive day (n=1252)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     793        1564  50.703325
+Gap_Down                 184         405  45.432099
+Gap_Up                   282         543  51.933702
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 50.9% positive (n=568)
+Last week of month: 49.4% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               24             66  36.363636
+14              198            426  46.478873
+15              348            720  48.333333
+16              348            720  48.333333
+17              346            716  48.324022
+18              336            695  48.345324
+19              336            684  49.122807
+20              288            552  52.173913
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 49.0% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for GLD...
+
+======================================================================
+                        EOD PREDICTION FOR GLD                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:10 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for GLD...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $423.73
+Today's Open:     $424.59
+Current Price:    $422.89
+Intraday Change:  -0.40%
+Gap at Open:      +0.20%
+Position in Range: 34.9% (Low=$421.16, High=$426.12)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              50.1% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 49.4% (weight: 0.25, n=518)
+  • Negative Momentum               42.0% (weight: 0.15, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 47.6%
+Probability of NEGATIVE close: 52.4%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $420.78 - $425.44
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for GLD...
+   Debug: Found 4579 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR GLD                        
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $422.88     $422.43        -0.11%      DOWN        63.6%
+03:00 PM     $422.88     $421.85        -0.24%      DOWN        54.5%
+03:30 PM     $422.88     $422.26        -0.15%      DOWN        54.5%
+
+================================================================================
+
+→ GLD: No clear signal (47.6%)
+
+[19/19] Processing SIVR...
+
+======================================================================
+========================== ANALYZING: SIVR ===========================
+======================================================================
+
+[1/3] Fetching data for SIVR...
+
+============================================================
+DATA FETCHER - SIVR
+============================================================
+
+Found existing data: data\SIVR_daily_20260113_134946.csv
+Date range: 2016-01-19 to 2026-01-13
+Total rows: 2512
+
+Data is 0 days old
+Data is up to date. No update needed.
+
+Fetching 5-minute data for SIVR (period: 60d)...
+Downloaded 4578 minute data points
+
+Saved daily data: data\SIVR_daily_20260113_135411.csv
+Saved minute data: data\SIVR_minute_20260113_135411.csv
+
+============================================================
+DATA FETCH COMPLETE
+============================================================
+✓ Data loaded: 2512 daily records
+
+[2/3] Analyzing patterns for SIVR...
+
+============================================================
+PATTERN ANALYSIS FOR SIVR
+============================================================
+
+DAILY DATA PATTERNS:
+------------------------------------------------------------
+
+1. WEEKDAY PERFORMANCE (Open to Close):
+              Positive_Days  Total_Days   Win_Rate
+Weekday_Name                                      
+Wednesday               254         514  49.416342
+Tuesday                 253         518  48.841699
+Monday                  229         469  48.827292
+Thursday                246         505  48.712871
+Friday                  246         506  48.616601
+
+
+2. MONTHLY PERFORMANCE:
+            Positive_Days  Total_Days   Win_Rate
+Month_Name                                      
+December              114         209  54.545455
+January               108         200  54.000000
+July                  112         210  53.333333
+February               96         192  50.000000
+June                  104         210  49.523810
+April                 101         206  49.029126
+March                 106         219  48.401826
+May                   103         213  48.356808
+August                103         223  46.188341
+October               101         221  45.701357
+September              91         204  44.607843
+November               89         205  43.414634
+
+
+3. MONTHLY AVERAGE RETURNS (10-Year Analysis):
+================================================================================
+Month        Avg Return   Median     Win Rate   Std Dev    Sample  
+--------------------------------------------------------------------------------
+January      +2.87%       +1.08%     63.6%      6.90%      11      
+February     -2.23%       -1.91%     30.0%      6.50%      10      
+March        +0.77%       +0.42%     60.0%      9.01%      10      
+April        +2.05%       +1.15%     50.0%      7.73%      10      
+May          +1.97%       +1.07%     60.0%      9.52%      10      
+June         +0.06%       -2.38%     40.0%      7.70%      10      
+July         +5.50%       +3.41%     70.0%      10.40%     10      
+August       +1.04%       -0.17%     50.0%      9.49%      10      
+September    -1.35%       -1.56%     50.0%      10.78%     10      
+October      +1.38%       +1.44%     60.0%      4.44%      10      
+November     -0.12%       -4.07%     30.0%      9.13%      10      
+December     +4.73%       +4.66%     70.0%      8.86%      10      
+
+--------------------------------------------------------------------------------
+Best performing month:  July (avg: +5.50%)
+Worst performing month: February (avg: -2.23%)
+
+✓ STRONG MONTHS (Avg return >2% AND Win rate >60%):
+  • January: +2.87% average, 63.6% win rate (n=11)
+  • July: +5.50% average, 70.0% win rate (n=10)
+  • December: +4.73% average, 70.0% win rate (n=10)
+
+Analysis period: 2016 - 2026 (11 years)
+
+================================================================================
+CURRENT MONTH PROGRESS: January 2026
+================================================================================
+Historical January Average: +2.87%
+Historical January Median:  +1.08%
+Historical January Win Rate: 63.6%
+
+Current Month Performance (MTD):
+  Trading days elapsed: 8
+  Month start price: $70.71
+  Current price:     $84.56
+  MTD Return:        +19.59%
+
+Target Achievement:
+  ✓ TARGET ACHIEVED!
+  Current return (+19.59%) exceeds historical average (+2.87%)
+  Outperformance: +16.71% (581.9% above target)
+
+Status:
+  📈 January is performing ABOVE historical average
+
+
+4. CONSECUTIVE DAY PATTERNS:
+After a positive day: 48.0% chance of another positive day (n=1227)
+After a negative day: 49.7% chance of positive day (n=1284)
+
+
+5. GAP PATTERNS (>0.5% gap):
+               Positive_Days  Total_Days   Win_Rate
+Gap_Direction                                      
+Flat                     511        1015  50.344828
+Gap_Down                 320         684  46.783626
+Gap_Up                   397         813  48.831488
+
+
+6. WEEK OF MONTH PATTERNS:
+First week of month: 49.5% positive (n=568)
+Last week of month: 48.5% positive (n=776)
+
+
+============================================================
+MINUTE DATA PATTERNS:
+------------------------------------------------------------
+
+1. HOURLY PATTERNS (correlation with daily positive close):
+      Positive_Days  Total_Samples   Win_Rate
+Hour                                         
+13               18             66  27.272727
+14              216            426  50.704225
+15              396            720  55.000000
+16              396            720  55.000000
+17              392            716  54.748603
+18              371            694  53.458213
+19              372            684  54.385965
+20              336            552  60.869565
+
+2. INTRADAY TIME PATTERNS:
+Days with activity in last hour: 55.4% end positive (n=60)
+
+============================================================
+NO PATTERNS FOUND WITH >60% PROBABILITY
+============================================================
+
+[3/3] Getting EOD prediction for SIVR...
+
+======================================================================
+                       EOD PREDICTION FOR SIVR                        
+======================================================================
+
+Current time (ET): 2026-01-13 01:54:11 PM
+Market status: Market is open
+Time until market close: 2h 5m
+
+Fetching today's intraday data for SIVR...
+Fetched 53 5-minute bars for today
+
+                        CURRENT MARKET STATUS                         
+----------------------------------------------------------------------
+Yesterday Close:  $84.56
+Today's Open:     $84.03
+Current Price:    $83.57
+Intraday Change:  -0.55%
+Gap at Open:      -0.63%
+Position in Range: 55.3% (Low=$82.01, High=$84.83)
+
+                         PREDICTION ANALYSIS                          
+----------------------------------------------------------------------
+
+Signals Contributing to Prediction:
+  • Historical Overall              48.9% (weight: 0.15, n=2512)
+  • Tuesday Pattern                 48.8% (weight: 0.25, n=518)
+  • Gap Down Pattern                46.8% (weight: 0.20, n=684)
+  • Negative Momentum               42.0% (weight: 0.15, n=N/A)
+
+                           FINAL PREDICTION                           
+======================================================================
+Probability of POSITIVE close: 46.9%
+Probability of NEGATIVE close: 53.1%
+
+⚠ PREDICTION: UNCERTAIN - No clear directional bias
+  Probability too close to 50% for reliable prediction
+
+Estimated EOD Price Range: $83.15 - $84.20
+
+======================================================================
+
+⚠ DISCLAIMER: This is a statistical prediction based on historical
+patterns. Not financial advice. Past performance doesn't guarantee
+future results. Use for informational purposes only.
+======================================================================
+
+[4/4] Getting intraday time predictions for SIVR...
+   Debug: Found 4578 5-minute bars to analyze
+
+================================================================================
+                       INTRADAY TIME PREDICTIONS FOR SIVR                       
+================================================================================
+
+Current Time: 01:54 PM ET
+
+Time         Current $    Predicted $    Change       Direction  Probability 
+--------------------------------------------------------------------------------
+02:00 PM     $83.57      $83.41         -0.19%      DOWN        54.5%
+03:00 PM     $83.57      $83.22         -0.42%      DOWN        54.5%
+03:30 PM     $83.57      $83.39         -0.22%      DOWN        45.5%
+
+================================================================================
+
+→ SIVR: No clear signal (46.9%)
+
+
+======================================================================
+                           ANALYSIS SUMMARY                           
+======================================================================
+
+Total tickers analyzed: 19
+Opportunities found: 0
+Tickers to avoid: 0
+No prediction available: 1
+
+========================================================================================================================
+                                         END-OF-DAY PREDICTIONS FOR ALL TICKERS                                         
+========================================================================================================================
+Ticker   Current      Predicted EOD Range          Direction  Prob     Signal       MTD Target          
+------------------------------------------------------------------------------------------------------------------------
+DUSL     $79.22      $78.54 - $79.62              UNCERTAIN   50.0%   ⚪ NEUTRAL    ✓ +16.3% (Tgt:+6.8%)
+TNA      $54.69      $54.42 - $54.91              UNCERTAIN   48.7%   ⚪ NEUTRAL    ✓ +16.8% (Tgt:+5.0%)
+TQQQ     $55.30      $55.02 - $56.01              UNCERTAIN   46.7%   ⚪ NEUTRAL    ⚠ +2.8% (Tgt:+9.0%) 
+FNGU     $24.88      $24.76 - $25.30              UNCERTAIN   47.1%   ⚪ NEUTRAL    ✓ -3.3% (Tgt:-3.3%) 
+BULZ     $285.77     $284.79 - $287.20            UNCERTAIN   52.9%   ⚪ NEUTRAL    ⚠ +6.0% (Tgt:+7.8%) 
+AGQ      $235.35     $234.17 - $240.03            UNCERTAIN   44.9%   ⚪ NEUTRAL    ✓ +42.0% (Tgt:+5.7%)
+TECL     $122.64     $122.03 - $124.05            UNCERTAIN   50.2%   ⚪ NEUTRAL    ⚠ +1.6% (Tgt:+7.0%) 
+ARKK     $82.91      $82.50 - $83.11              UNCERTAIN   48.6%   ⚪ NEUTRAL    ✓ +6.0% (Tgt:+4.7%) 
+EURL     $44.67      $44.44 - $44.95              UNCERTAIN   49.4%   ⚪ NEUTRAL    ⚠ +4.2% (Tgt:+6.0%) 
+FAS      $163.68     $162.86 - $171.38            UNCERTAIN   47.4%   ⚪ NEUTRAL    ⚠ -2.9% (Tgt:+6.8%) 
+NAIL     $70.25      $68.82 - $70.60              UNCERTAIN   54.8%   ⚪ NEUTRAL    ✓ +37.4% (Tgt:+12.1%)
+NRGU     $20.48      $19.94 - $20.58              UNCERTAIN   55.7%   ⚪ NEUTRAL    ✓ +17.4% (Tgt:+17.4%)
+NUGT     $233.95     $232.78 - $234.79            UNCERTAIN   50.4%   ⚪ NEUTRAL    ✓ +23.1% (Tgt:+8.8%)
+SOXL     $56.33      $55.58 - $56.62              UNCERTAIN   55.4%   ⚪ NEUTRAL    ✓ +25.1% (Tgt:+10.2%)
+UTSL     $40.47      $39.82 - $40.67              UNCERTAIN   55.2%   ⚪ NEUTRAL    ⚠ -1.9% (Tgt:-0.9%) 
+YINN     $49.01      $48.76 - $49.40              UNCERTAIN   48.2%   ⚪ NEUTRAL    ⚠ +6.4% (Tgt:+10.4%)
+GLD      $422.89     $420.78 - $425.44            UNCERTAIN   47.6%   ⚪ NEUTRAL    ✓ +5.5% (Tgt:+2.4%) 
+SIVR     $83.57      $83.15 - $84.20              UNCERTAIN   46.9%   ⚪ NEUTRAL    ✓ +19.6% (Tgt:+2.9%)
+
+------------------------------------------------------------------------------------------------------------------------
+Legend: ✓ = Monthly target achieved | ⚠ = Target pending | MTD = Month-to-date return | Tgt = Historical average
+
+⚠ No predictions available for: SNHY
+  (Market may be closed or insufficient data)
+
+====================================================================================================
+
+Analysis completed at: 2026-01-13 01:54:12 PM
+====================================================================================================
+
+======================================================================
+                            SCAN COMPLETE                             
+======================================================================
+

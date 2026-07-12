@@ -18,6 +18,6 @@ echo ""
 echo "Starting cron daemon (daily jobs at 11:00 AM)..."
 cron
 
-# Start the ETF performance service (foreground — this keeps the container alive)
+# Start the ETF performance service (foreground â€” this keeps the container alive)
 echo "Starting ETF Performance Service on port 8000..."
 exec python -u etf_performance_service.py
