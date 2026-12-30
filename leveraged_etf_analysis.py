@@ -7,6 +7,8 @@ import csv
 import json
 import hashlib
 import argparse
+import requests
+import time
 
 try:
     import mysql.connector
@@ -253,6 +255,9 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 # Database persistence settings
 ETF_DB_TABLE = "etf_analysis_results"
 PENDING_DB_CSV = os.path.join(OUTPUT_DIR, "etf_analysis_pending_db.csv")
+TOP_WORST_ETF_TABLE = "etf_top_worst_performers"
+ETF_COMMENTARY_TABLE = "etf_ai_commentary"
+COMMENTARY_CACHE_DAYS = 4
 
 
 def _serialize_row_for_json(row_dict):
@@ -523,6 +528,292 @@ def print_persistence_summary(stats):
         f"Duplicates={stats.get('duplicates')} | PendingBefore={stats.get('pending_before')} | "
         f"PendingAfter={stats.get('pending_after')} | QueuedThisRun={stats.get('queued_this_run')}"
     )
+
+
+def _create_top_worst_table_if_not_exists(cursor, table_name=TOP_WORST_ETF_TABLE):
+    """Create table for storing top and worst performers."""
+    create_sql = f"""
+    CREATE TABLE IF NOT EXISTS {table_name} (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        analysis_date DATE NOT NULL,
+        analysis_timestamp DATETIME NOT NULL,
+        performer_type ENUM('top', 'worst') NOT NULL,
+        rank_position INT NOT NULL,
+        ticker VARCHAR(32) NOT NULL,
+        etf_name VARCHAR(255),
+        group_name VARCHAR(64),
+        aum VARCHAR(32),
+        aum_billions DECIMAL(12, 3),
+        week_1_performance DECIMAL(10, 4),
+        month_1_performance DECIMAL(10, 4),
+        month_6_performance DECIMAL(10, 4),
+        ytd_performance DECIMAL(10, 4),
+        trend_sma VARCHAR(32),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_analysis_date (analysis_date),
+        INDEX idx_ticker (ticker),
+        INDEX idx_performer_type (performer_type),
+        UNIQUE KEY uq_analysis_ticker (analysis_date, ticker)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """
+    cursor.execute(create_sql)
+
+
+def _create_commentary_table_if_not_exists(cursor, table_name=ETF_COMMENTARY_TABLE):
+    """Create table for storing AI commentary with caching."""
+    create_sql = f"""
+    CREATE TABLE IF NOT EXISTS {table_name} (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        ticker VARCHAR(32) NOT NULL,
+        performer_type ENUM('top', 'worst') NOT NULL,
+        commentary TEXT NOT NULL,
+        fetch_date DATE NOT NULL,
+        fetch_timestamp DATETIME NOT NULL,
+        source VARCHAR(64) DEFAULT 'gemini',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_ticker (ticker),
+        INDEX idx_fetch_date (fetch_date),
+        UNIQUE KEY uq_ticker_date (ticker, fetch_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    """
+    cursor.execute(create_sql)
+
+
+def _get_gemini_api_key():
+    """Load Gemini API key from config or environment."""
+    try:
+        config_path = os.path.join(os.path.dirname(__file__), 'config.json')
+        if os.path.exists(config_path):
+            with open(config_path, 'r') as f:
+                config = json.load(f)
+                return config.get('gemini_api_key')
+    except Exception:
+        pass
+    return os.environ.get('GEMINI_API_KEY')
+
+
+def _fetch_commentary_from_gemini(ticker, etf_name, performer_type, performance_data):
+    """Fetch AI commentary from Gemini API."""
+    api_key = _get_gemini_api_key()
+    if not api_key:
+        return "Commentary unavailable: Gemini API key not configured"
+    
+    try:
+        # Prepare performance context
+        perf_context = f"""
+        1-Week: {performance_data.get('1_week', 'N/A')}%
+        1-Month: {performance_data.get('1_month', 'N/A')}%
+        6-Month: {performance_data.get('6_month', 'N/A')}%
+        YTD: {performance_data.get('ytd', 'N/A')}%
+        Trend: {performance_data.get('trend', 'N/A')}
+        """
+        
+        prompt = f"""
+        You are a financial analyst. Provide a concise 2-3 sentence commentary explaining why the ETF "{ticker}" ({etf_name}) is currently a {performer_type} performer.
+        
+        Performance metrics:
+        {perf_context}
+        
+        Focus on:
+        - Market conditions or sector trends
+        - Fundamental reasons for this performance
+        - Keep it factual and objective
+        
+        Provide only the commentary without any preamble.
+        """
+        
+        # Gemini API endpoint (using latest flash model)
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        
+        payload = {
+            "contents": [{
+                "parts": [{"text": prompt}]
+            }]
+        }
+        
+        response = requests.post(url, json=payload, timeout=30)
+        response.raise_for_status()
+        
+        result = response.json()
+        commentary = result['candidates'][0]['content']['parts'][0]['text']
+        return commentary.strip()
+        
+    except requests.exceptions.RequestException as e:
+        print(f"  Warning: Gemini API request failed for {ticker}: {e}")
+        return f"Commentary unavailable: API error"
+    except Exception as e:
+        print(f"  Warning: Failed to fetch commentary for {ticker}: {e}")
+        return f"Commentary unavailable: {str(e)}"
+
+
+def _get_cached_commentary(cursor, ticker, cache_days=COMMENTARY_CACHE_DAYS, table_name=ETF_COMMENTARY_TABLE):
+    """Check if we have recent commentary for this ticker."""
+    cutoff_date = datetime.now() - timedelta(days=cache_days)
+    query = f"""
+        SELECT commentary, fetch_date, performer_type
+        FROM {table_name}
+        WHERE ticker = %s
+          AND fetch_date >= %s
+        ORDER BY fetch_date DESC
+        LIMIT 1
+    """
+    cursor.execute(query, (ticker, cutoff_date.date()))
+    row = cursor.fetchone()
+    if row:
+        return {
+            'commentary': row[0],
+            'fetch_date': row[1],
+            'performer_type': row[2],
+            'cached': True
+        }
+    return None
+
+
+def _store_commentary(cursor, conn, ticker, performer_type, commentary, fetch_date, table_name=ETF_COMMENTARY_TABLE):
+    """Store commentary in database."""
+    insert_sql = f"""
+        INSERT INTO {table_name}
+        (ticker, performer_type, commentary, fetch_date, fetch_timestamp)
+        VALUES (%s, %s, %s, %s, %s)
+        ON DUPLICATE KEY UPDATE
+        commentary = VALUES(commentary),
+        performer_type = VALUES(performer_type),
+        fetch_timestamp = VALUES(fetch_timestamp)
+    """
+    cursor.execute(insert_sql, (
+        ticker,
+        performer_type,
+        commentary,
+        fetch_date.date(),
+        fetch_date
+    ))
+    conn.commit()
+
+
+def _fetch_and_cache_commentary(ticker, etf_name, performer_type, performance_data, cursor, conn):
+    """Fetch commentary with caching logic."""
+    # Check cache first
+    cached = _get_cached_commentary(cursor, ticker)
+    if cached:
+        print(f"    Using cached commentary for {ticker} (from {cached['fetch_date']})")
+        return cached['commentary']
+    
+    # Fetch new commentary
+    print(f"    Fetching new commentary for {ticker}...")
+    commentary = _fetch_commentary_from_gemini(ticker, etf_name, performer_type, performance_data)
+    
+    # Store in database
+    _store_commentary(cursor, conn, ticker, performer_type, commentary, datetime.now())
+    
+    # Rate limiting to be nice to the API
+    time.sleep(1)
+    
+    return commentary
+
+
+def _store_top_worst_performers(df, analysis_date, persist_mode="auto"):
+    """Store top 10 and worst 10 performers in database."""
+    if mysql is None:
+        print("  MySQL not available, skipping top/worst performers storage")
+        return
+    
+    try:
+        from UpdateMySqlDB import load_db_config
+        db_cfg = load_db_config()
+        conn = mysql.connector.connect(**db_cfg)
+        cursor = conn.cursor()
+        
+        try:
+            _create_top_worst_table_if_not_exists(cursor)
+            _create_commentary_table_if_not_exists(cursor)
+            
+            # Get top 10 and worst 10 by 1-week performance
+            df_sorted = df.sort_values('1_Week_Performance_%', ascending=False, na_position='last')
+            df_sorted = df_sorted[df_sorted['1_Week_Performance_%'].notna()]
+            
+            top_10 = df_sorted.head(10)
+            worst_10 = df_sorted.tail(10)
+            
+            insert_sql = f"""
+                INSERT INTO {TOP_WORST_ETF_TABLE}
+                (analysis_date, analysis_timestamp, performer_type, rank_position, ticker, etf_name,
+                 group_name, aum, aum_billions, week_1_performance, month_1_performance,
+                 month_6_performance, ytd_performance, trend_sma)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                rank_position = VALUES(rank_position),
+                etf_name = VALUES(etf_name),
+                group_name = VALUES(group_name),
+                aum = VALUES(aum),
+                aum_billions = VALUES(aum_billions),
+                week_1_performance = VALUES(week_1_performance),
+                month_1_performance = VALUES(month_1_performance),
+                month_6_performance = VALUES(month_6_performance),
+                ytd_performance = VALUES(ytd_performance),
+                trend_sma = VALUES(trend_sma)
+            """
+            
+            stored_count = 0
+            
+            # Helper function to convert NaN to None for SQL
+            def clean_value(val):
+                """Convert NaN/NaT to None for SQL, keep other values"""
+                if pd.isna(val):
+                    return None
+                return val
+            
+            # Store top 10 (without commentary - commentary will be fetched by batch process)
+            print("\nStoring top 10 performers...")
+            for idx, (_, row) in enumerate(top_10.iterrows(), 1):
+                cursor.execute(insert_sql, (
+                    analysis_date.date(),
+                    analysis_date,
+                    'top',
+                    idx,
+                    row['ETF_Ticker'],
+                    clean_value(row.get('ETF_Name', '')),
+                    clean_value(row.get('Group', '')),
+                    clean_value(row.get('AUM', '')),
+                    clean_value(row.get('AUM_Billions')),
+                    clean_value(row.get('1_Week_Performance_%')),
+                    clean_value(row.get('1_Month_Performance_%')),
+                    clean_value(row.get('6_Month_Performance_%')),
+                    clean_value(row.get('YTD_Performance_%')),
+                    clean_value(row.get('Trend_SMA', ''))
+                ))
+                stored_count += 1
+            
+            # Store worst 10 (without commentary - commentary will be fetched by batch process)
+            print("\nStoring worst 10 performers...")
+            for idx, (_, row) in enumerate(worst_10.iterrows(), 1):
+                cursor.execute(insert_sql, (
+                    analysis_date.date(),
+                    analysis_date,
+                    'worst',
+                    idx,
+                    row['ETF_Ticker'],
+                    clean_value(row.get('ETF_Name', '')),
+                    clean_value(row.get('Group', '')),
+                    clean_value(row.get('AUM', '')),
+                    clean_value(row.get('AUM_Billions')),
+                    clean_value(row.get('1_Week_Performance_%')),
+                    clean_value(row.get('1_Month_Performance_%')),
+                    clean_value(row.get('6_Month_Performance_%')),
+                    clean_value(row.get('YTD_Performance_%')),
+                    clean_value(row.get('Trend_SMA', ''))
+                ))
+                stored_count += 1
+            
+            conn.commit()
+            print(f"\nStored {stored_count} top/worst performers in database")
+            print("Note: Run 'python etf_commentary_batch.py' to fetch AI commentary for these ETFs")
+            
+        finally:
+            cursor.close()
+            conn.close()
+            
+    except Exception as e:
+        print(f"  Warning: Failed to store top/worst performers: {e}")
 
 def get_aum_from_yfinance(ticker):
     """
@@ -935,7 +1226,23 @@ def analyze_all_etfs(persist_mode="auto"):
         trend_str = str(row['Trend_SMA'])
         print(f"{row['ETF_Ticker']:<8} {row['Group']:<12} {aum_str:>12} {week_str:>12} {month_str:>12} {six_month_str:>12} {ytd_str:>12} {trend_str:<12}")
 
+    # Display worst 10 performers
+    print("\nWorst 10 ETFs by 1-Week Performance:")
+    print(f"{'Ticker':<8} {'Group':<12} {'AUM':>12} {'1-Week %':>12} {'1-Month %':>12} {'6-Month %':>12} {'YTD %':>12} {'Trend (SMA)':<12}")
+    print("-" * 100)
+    for idx, row in df_sorted.tail(10).iterrows():
+        aum_str = row['AUM'] if pd.notna(row['AUM']) and row['AUM'] else "        N/A"
+        week_str = f"{row['1_Week_Performance_%']:10.2f}" if pd.notna(row['1_Week_Performance_%']) else "       N/A"
+        month_str = f"{row['1_Month_Performance_%']:10.2f}" if pd.notna(row['1_Month_Performance_%']) else "       N/A"
+        six_month_str = f"{row['6_Month_Performance_%']:10.2f}" if pd.notna(row['6_Month_Performance_%']) else "       N/A"
+        ytd_str = f"{row['YTD_Performance_%']:10.2f}" if pd.notna(row['YTD_Performance_%']) else "       N/A"
+        trend_str = str(row['Trend_SMA'])
+        print(f"{row['ETF_Ticker']:<8} {row['Group']:<12} {aum_str:>12} {week_str:>12} {month_str:>12} {six_month_str:>12} {ytd_str:>12} {trend_str:<12}")
+
     print_persistence_summary(persist_stats)
+    
+    # Store top 10 and worst 10 performers with commentary
+    _store_top_worst_performers(df_sorted, now, persist_mode=persist_mode)
     
     return output_path
 

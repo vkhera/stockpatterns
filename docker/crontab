@@ -7,3 +7,4 @@ PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 5 11 * * * root cd /app && python indian_etf_analysis.py >> /app/logs/indian_etf_cron.log 2>&1
 10 11 * * * root cd /app && python leveraged_etf_analysis.py >> /app/logs/leveraged_etf_cron.log 2>&1
 15 11 * * * root cd /app && python fetch_buzz_holdings.py >> /app/logs/fetch_buzz_cron.log 2>&1
+45 11 * * * root cd /app && python etf_commentary_batch.py >> /app/logs/etf_commentary_cron.log 2>&1

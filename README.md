@@ -325,6 +325,250 @@ python encrypt_merrill_password.py
 
 ---
 
+### ETF Analysis & Performance Tracking
+
+#### `leveraged_etf_analysis.py` - Comprehensive ETF Analysis
+**Purpose:** Analyzes performance of leveraged, country, sector, subsector, and thematic ETFs with AI-powered commentary.
+
+**Key Features:**
+- Analyzes 100+ ETFs across multiple categories:
+  - Leveraged ETFs (3x Bull/Bear)
+  - Country ETFs (international exposure)
+  - Sector ETFs (technology, healthcare, energy, etc.)
+  - Subsector ETFs (cybersecurity, cloud computing, biotech, etc.)
+  - Thematic ETFs (AI, blockchain, gaming, ESG, etc.)
+- Calculates performance metrics: 1-week, 1-month, 6-month, YTD
+- Fetches AUM (Assets Under Management) data
+- Multiple trend detection algorithms:
+  - Simple Moving Average (SMA) analysis
+  - Moving Average Crossover (Golden/Death Cross)
+  - Linear Regression slope analysis
+  - Price Momentum analysis
+- **Top/Worst Performers Tracking:**
+  - Identifies and stores top 10 and worst 10 performers by 1-week performance
+  - Stores historical performance data in MySQL database with analysis date
+  - **Non-blocking:** Main analysis completes quickly without waiting for commentary
+
+**Database Tables:**
+- `etf_analysis_results` - Comprehensive ETF performance data
+- `etf_top_worst_performers` - Top 10 and worst 10 performers with timestamps
+
+**Usage:**
+```bash
+# Run comprehensive ETF analysis (default)
+python leveraged_etf_analysis.py
+
+# Run legacy leveraged ETF analysis only
+python leveraged_etf_analysis.py --legacy
+
+# Database persistence modes
+python leveraged_etf_analysis.py --db-only    # MySQL only, no CSV fallback
+python leveraged_etf_analysis.py --csv-only   # Queue locally, sync to DB later
+```
+
+**Output:**
+- `output/recent-etf-performance-{date}.csv` - Comprehensive performance data
+- `output/etf_analysis_pending_db.csv` - Queued records for DB sync (if MySQL unavailable)
+- Console output showing:
+  - Top 10 performers with AUM and trend analysis
+  - Worst 10 performers with AUM and trend analysis
+  - Persistence summary (DB sync status)
+
+**Note:** Commentary generation is handled separately by `etf_commentary_batch.py` to avoid blocking the main analysis.
+
+---
+
+#### `etf_commentary_batch.py` - AI Commentary Batch Processor
+**Purpose:** Fetches AI-powered commentary for top/worst performing ETFs in a non-blocking batch process.
+
+**Key Features:**
+- **Non-blocking Design:** Runs independently from main ETF analysis
+- **Timeout Protection:** 5-minute timeout per ETF to prevent hanging
+- **Smart Caching:** Skips ETFs with commentary from last 4 days
+- **Rate Limiting:** 2-second delay between API calls
+- **Error Resilience:** Continues processing if one ETF fails
+- **Progress Tracking:** Shows detailed progress for each ETF
+
+**Database Table:**
+- `etf_ai_commentary` - AI-generated commentary with 4-day caching
+
+**Usage:**
+```bash
+# Process latest analysis (default)
+python etf_commentary_batch.py
+
+# Process specific date
+python etf_commentary_batch.py --date 2026-07-11
+
+# Force refresh all commentary
+python etf_commentary_batch.py --force
+
+# Limit to first 5 ETFs (for testing)
+python etf_commentary_batch.py --limit 5
+
+# Combine options
+python etf_commentary_batch.py --date 2026-07-11 --force --limit 10
+```
+
+**Workflow:**
+```
+1. Run ETF Analysis → python leveraged_etf_analysis.py
+   ↓ (stores top/worst performers in DB)
+   
+2. Fetch Commentary → python etf_commentary_batch.py
+   ↓ (processes one ETF at a time with timeout)
+   
+3. View in Dashboard → http://localhost:8000/dashboard
+   ↓ (click tickers to see commentary)
+```
+
+**Console Output:**
+```
+============================================================
+ETF Commentary Batch Processor
+============================================================
+Start time: 2026-07-11 10:30:00
+Timeout per ETF: 300 seconds (5.0 minutes)
+Cache duration: 4 days
+Force refresh: False
+
+Processing ETFs from analysis date: 2026-07-11
+  TQQQ: Commentary already exists (from 2026-07-09) - skipping
+  SOXL: Commentary already exists (from 2026-07-10) - skipping
+
+Found 18 ETFs needing commentary
+------------------------------------------------------------
+
+[1/18] Processing UPRO...
+============================================================
+Processing: UPRO (top performer)
+============================================================
+✓ Commentary fetched in 2.3 seconds
+Preview: UPRO is benefiting from strong market momentum...
+✓ Stored commentary for UPRO
+Waiting 2 seconds before next ETF...
+
+[2/18] Processing TECL...
+...
+```
+
+**Configuration:**
+Add your Gemini API key to `config.json`:
+```json
+{
+  "gemini_api_key": "your-api-key-here"
+}
+```
+
+Or set as environment variable:
+```bash
+export GEMINI_API_KEY="your-api-key-here"
+```
+
+Get a free Gemini API key: https://makersuite.google.com/app/apikey
+
+**Benefits:**
+- **Non-blocking:** Main ETF analysis completes in minutes, not hours
+- **Fault Tolerant:** If commentary fetch fails, it doesn't block other ETFs
+- **Controllable:** Can run on-demand, scheduled, or manually
+- **Testable:** Can process subset of ETFs with --limit flag
+- **Safe:** 5-minute timeout prevents indefinite hanging
+
+---
+
+#### `etf_performance_service.py` - ETF Performance REST API & Dashboard
+**Purpose:** FastAPI service providing REST endpoints and interactive dashboard for ETF performance visualization.
+
+**Key Features:**
+- RESTful API for ETF performance data
+- Interactive HTML dashboard with Plotly visualizations
+- Real-time commentary display with modal popups
+- Top/Worst performers tracking with AI insights
+- Data source flexibility (CSV or MySQL)
+- Holdings change tracking over time
+
+**API Endpoints:**
+- `GET /api/etf-performance` - All ETF performance data
+- `GET /api/etf-performance/group/{group}` - Filter by group (Leveraged, Sector, etc.)
+- `GET /api/top-worst-performers` - Get top 10 and worst 10 performers
+- `GET /api/top-worst-performers?date=YYYY-MM-DD` - Get performers for specific date
+- `GET /api/commentary/{ticker}` - Get AI commentary for specific ETF
+- `GET /api/india-etf-performance` - Indian ETF performance data
+- `GET /api/db-activity/summary` - Database statistics
+- `GET /api/db-activity/last-week` - Recent database activity
+- `GET /dashboard` - Interactive HTML dashboard with graphs
+- `GET /indiadashboard` - Indian ETF dashboard
+- `GET /health` - Service health check
+
+**Dashboard Features:**
+- Performance graphs by group (Leveraged, Country, Sector, Subsector, Thematic)
+- Top 10 performers table with clickable tickers
+- Worst 10 performers table with clickable tickers
+- **Commentary Popups:** Click any ticker in top/worst tables to view AI-generated analysis
+- Trend distribution pie charts
+- AUM comparison charts
+- Holdings change tracking with price impact analysis
+- Color-coded performance metrics (green for positive, red for negative)
+
+**Usage:**
+```bash
+# Start the API service
+uvicorn etf_performance_service:app --reload --port 8000
+
+# Access dashboard
+http://localhost:8000/dashboard
+
+# Access API documentation
+http://localhost:8000/docs
+
+# Example API calls
+curl "http://localhost:8000/api/top-worst-performers"
+curl "http://localhost:8000/api/commentary/TQQQ"
+curl "http://localhost:8000/api/etf-performance/group/Leveraged"
+```
+
+**Commentary Feature:**
+- Automatically fetches AI analysis for top/worst performers during ETF analysis
+- Caches commentary for 4 days to minimize API costs
+- Click any ticker in the dashboard tables to view popup with:
+  - Performer type badge (Top/Worst)
+  - AI-generated analysis explaining performance
+  - Analysis date
+- Commentary includes:
+  - Market conditions affecting the ETF
+  - Sector trends
+  - Fundamental reasons for performance
+  - Objective, factual insights
+
+**Data Sources:**
+- Automatically uses most recent data from CSV or MySQL
+- Prints data source information in console
+- Supports fallback to CSV if database unavailable
+
+**Database Integration:**
+- Reads from `etf_analysis_results` table
+- Reads from `etf_top_worst_performers` table
+- Reads from `etf_ai_commentary` table with smart caching
+- Reads from `indian_etf_analysis_results` table
+
+---
+
+#### `indian_etf_analysis.py` - Indian ETF Performance Analysis
+**Purpose:** Analyzes Indian market ETF performance with sector and thematic exposure.
+
+**Features:**
+- Indian equity ETFs (Nifty 50, Bank Nifty, etc.)
+- Sector-specific Indian ETFs
+- Performance tracking with trend analysis
+- Database persistence
+
+**Usage:**
+```bash
+python indian_etf_analysis.py
+```
+
+---
+
 ## 📊 Data Flow
 
 1. **Data Collection:**

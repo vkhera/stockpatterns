@@ -7,3 +7,5 @@ ml.json
 .transfer_bundle/
 *.tar
 *.zip
+.env
+data/

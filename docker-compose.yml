@@ -6,7 +6,7 @@ services:
       args:
         PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.11-slim-bookworm}
         INSTALL_PLAYWRIGHT: ${INSTALL_PLAYWRIGHT:-false}
-    image: ${ETF_IMAGE_NAME:-vkdocker/etf_analysis}:${ETF_IMAGE_TAG:-2026.07.01}
+    image: ${ETF_IMAGE_NAME:-vkdocker/etf_analysis}:${ETF_IMAGE_TAG:-latest}
     platform: ${DOCKER_PLATFORM:-linux/amd64}
     container_name: etf_analysis
 

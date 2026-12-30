@@ -30,7 +30,7 @@ def store_performance_csv_to_db():
     col_defs = ', '.join([f'`{col}` VARCHAR(128)' for col in unique_columns])
     # Drop and recreate table to ensure no old columns remain
     cursor.execute("DROP TABLE IF EXISTS Performance")
-    create_table_sql = f"CREATE TABLE Performance ({col_defs})"
+    create_table_sql = f"CREATE TABLE Performance ({col_defs}, `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP)"
     cursor.execute(create_table_sql)
 
     # Insert data
@@ -83,7 +83,8 @@ def store_llm_responses_to_mysql(mysql_config=None, table_name='llm_response_rec
         ResponseTime VARCHAR(32),
         Analysis VARCHAR(32),
         Majority VARCHAR(32),
-        ExecTimeSec VARCHAR(16)
+        ExecTimeSec VARCHAR(16),
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     '''
     cursor.execute(create_table_sql)
@@ -171,7 +172,8 @@ def insert_robinhood_holdings(
         Percent_Change VARCHAR(32),
         Type VARCHAR(32),
         Beta VARCHAR(16),
-        Trend VARCHAR(32)
+        Trend VARCHAR(32),
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """
     insert_stmt = f"""
@@ -222,7 +224,8 @@ def insert_brokerage_holdings(
         Empty2 VARCHAR(8),
         Beta VARCHAR(16),
         Trend VARCHAR(32),
-        Exported_On VARCHAR(32)
+        Exported_On VARCHAR(32),
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """
     insert_stmt = f"""
@@ -374,6 +377,7 @@ def migrate_llm_response_table(mysql_config=None, table_name='llm_response_recor
         Analysis VARCHAR(32),
         Majority VARCHAR(32),
         ExecTimeSec VARCHAR(16),
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         UNIQUE KEY unique_record (Symbol, Model, RequestTime)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     '''
@@ -405,7 +409,8 @@ def main():
         Empty2 VARCHAR(8),
         Beta VARCHAR(16),
         Trend VARCHAR(32),
-        Exported_On VARCHAR(32)
+        Exported_On VARCHAR(32),
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """
     insert_stmt = f"""
