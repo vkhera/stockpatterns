@@ -1006,11 +1006,11 @@ def dashboard():
     avg_1month = df['1_Month_Performance_%'].mean()
     avg_ytd = df['YTD_Performance_%'].mean()
     
-    # Top 10 performers
-    top_10 = df.nlargest(10, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', 'AUM', '1_Week_Performance_%', '1_Month_Performance_%']]
+    # Top 20 performers
+    top_20 = df.nlargest(20, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', 'AUM', '1_Week_Performance_%', '2_Week_Performance_%', '3_Week_Performance_%', '1_Month_Performance_%']]
     
     # Create top performers table HTML
-    top_performers_html = top_10.to_html(index=False, classes='table table-striped', border=0)
+    top_performers_html = top_20.to_html(index=False, classes='table table-striped', border=0)
     
     # Combine all graphs
     all_graphs = '\n'.join(graphs_html)
@@ -1149,7 +1149,7 @@ def dashboard():
             </div>
             
             <div class="graph-container">
-                <h2>📊 Top 10 Performers (1-Week)</h2>
+                <h2>📊 Top 20 Performers (1-Week)</h2>
                 {top_performers_html}
             </div>
             
@@ -1340,11 +1340,11 @@ def india_dashboard():
     avg_1month = df['1_Month_Performance_%'].mean()
     avg_ytd = df['YTD_Performance_%'].mean()
 
-    # Top 10 performers
-    top_10 = df.nlargest(10, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', '1_Week_Performance_%', '1_Month_Performance_%']]
-
+    # Top 20 performers
+    top_20 = df.nlargest(20, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', '1_Week_Performance_%', '2_Week_Performance_%', '3_Week_Performance_%', '1_Month_Performance_%']]
+    
     # Create top performers table HTML
-    top_performers_html = top_10.to_html(index=False, classes='table table-striped', border=0)
+    top_performers_html = top_20.to_html(index=False, classes='table table-striped', border=0)
 
     # Combine all graphs
     all_graphs = '\n'.join(graphs_html)
@@ -1441,7 +1441,7 @@ def india_dashboard():
             </div>
 
             <div class="graph-container">
-                <h2>📊 Top 10 Performers (1-Week)</h2>
+                <h2>📊 Top 20 Performers (1-Week)</h2>
                 {top_performers_html}
             </div>
 
