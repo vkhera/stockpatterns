@@ -1,6 +1,8 @@
 # Sensitive config — NEVER baked into the image, mounted at runtime
 config.json
 ml.json
+# Has hardcoded API credentials and is not used by the service
+ICICIDirectBreezeOne.py
 
 # Local virtual environment
 .venv/
