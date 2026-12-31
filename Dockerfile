@@ -40,8 +40,9 @@ RUN mkdir -p /app/output /app/logs
 COPY docker/crontab /etc/cron.d/stockpatterns
 COPY docker/entrypoint.sh /entrypoint.sh
 
-# Fix cron file permissions (cron requires 0644, no trailing newline issues)
-RUN chmod 0644 /etc/cron.d/stockpatterns \
+# Normalize Windows checkouts and fix cron file permissions
+RUN sed -i 's/\r$//' /etc/cron.d/stockpatterns /entrypoint.sh \
+    && chmod 0644 /etc/cron.d/stockpatterns \
     && chmod +x /entrypoint.sh
 
 # Expose the ETF performance service port

@@ -1118,6 +1118,8 @@ def analyze_all_etfs(persist_mode="auto"):
         
         # Get performance metrics
         week_perf = get_etf_performance(ticker, 7)
+        two_week_perf = get_etf_performance(ticker, 14)
+        three_week_perf = get_etf_performance(ticker, 21)
         month_perf = get_etf_performance(ticker, 30)
         six_month_perf = get_etf_performance(ticker, 182)
         ytd_perf = get_ytd_return(ticker)
@@ -1145,6 +1147,8 @@ def analyze_all_etfs(persist_mode="auto"):
             "AUM": aum_formatted,
             "AUM_Billions": aum_billions,
             "1_Week_Performance_%": week_perf,
+            "2_Week_Performance_%": two_week_perf,
+            "3_Week_Performance_%": three_week_perf,
             "1_Month_Performance_%": month_perf,
             "6_Month_Performance_%": six_month_perf,
             "YTD_Performance_%": ytd_perf,

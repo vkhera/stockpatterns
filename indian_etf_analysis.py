@@ -1041,6 +1041,8 @@ def analyze_indian_etfs(persist_mode="auto"):
                 continue
             print(f"  Analyzing {ticker}...")
             week_perf = get_return(ticker, now - timedelta(days=7), now)
+            two_week_perf = get_return(ticker, now - timedelta(days=14), now)
+            three_week_perf = get_return(ticker, now - timedelta(days=21), now)
             month_perf = get_return(ticker, now - timedelta(days=30), now)
             six_month_perf = get_return(ticker, now - timedelta(days=182), now)
             ytd_perf = get_ytd_return(ticker)
@@ -1054,6 +1056,8 @@ def analyze_indian_etfs(persist_mode="auto"):
                     "ETF_Name": etf_name,
                     "Group": group,
                     "1_Week_Performance_%": round_value(week_perf),
+                    "2_Week_Performance_%": round_value(two_week_perf),
+                    "3_Week_Performance_%": round_value(three_week_perf),
                     "1_Month_Performance_%": round_value(month_perf),
                     "6_Month_Performance_%": round_value(six_month_perf),
                     "YTD_Performance_%": round_value(ytd_perf),

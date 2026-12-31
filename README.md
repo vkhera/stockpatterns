@@ -482,6 +482,11 @@ Get a free Gemini API key: https://makersuite.google.com/app/apikey
 **Key Features:**
 - RESTful API for ETF performance data
 - Interactive HTML dashboard with Plotly visualizations
+- US and India dashboards show the top 20 by one-week return and charts for
+  1, 2, and 3 weeks, 1 and 6 months, and year-to-date. The 2- and 3-week
+  returns cover the preceding 14 and 21 calendar days, respectively.
+- Older analysis datasets without the 2- or 3-week fields show `N/A`; run the
+  corresponding ETF analysis to generate updated CSV and database results.
 - Real-time commentary display with modal popups
 - Top/Worst performers tracking with AI insights
 - Data source flexibility (CSV or MySQL)

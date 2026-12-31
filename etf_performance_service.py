@@ -179,6 +179,8 @@ def _load_latest_db_dataset(table_name, analysis_type):
 def _normalize_etf_dataframe(df):
     numeric_cols = [
         "1_Week_Performance_%",
+        "2_Week_Performance_%",
+        "3_Week_Performance_%",
         "1_Month_Performance_%",
         "6_Month_Performance_%",
         "YTD_Performance_%",
@@ -196,6 +198,57 @@ def _json_safe_records(df):
     safe_df = df.replace([np.inf, -np.inf], np.nan)
     safe_df = safe_df.astype(object).where(pd.notna(safe_df), None)
     return safe_df.to_dict(orient='records')
+
+
+def _top_performers(df, include_aum=False):
+    columns = ['ETF_Ticker', 'ETF_Name', 'Group']
+    if include_aum:
+        columns.append('AUM')
+    columns.append('1_Week_Performance_%')
+    columns.extend(
+        col for col in ('2_Week_Performance_%', '3_Week_Performance_%')
+        if col in df.columns
+    )
+    columns.append('1_Month_Performance_%')
+    return df.nlargest(20, '1_Week_Performance_%')[columns]
+
+
+def _prepare_dashboard_weekly_data(df):
+    df = df.copy()
+    missing = []
+    for weeks in (2, 3):
+        column = f'{weeks}_Week_Performance_%'
+        if column not in df.columns:
+            missing.append(f'{weeks}-week')
+            df[column] = np.nan
+    notice = ''
+    if missing:
+        periods = ' and '.join(missing)
+        notice = (
+            f'<p class="alert alert-warning">{periods} performance is not available in this data. '
+            'It will appear after a new analysis run.</p>'
+        )
+    return df, notice
+
+
+def _add_weekly_performance_traces(fig, group_data, customdata, hovertemplate):
+    for weeks, row, col in ((2, 1, 2), (3, 2, 1)):
+        values = group_data[f'{weeks}_Week_Performance_%']
+        if values.notna().any():
+            fig.add_trace(
+                go.Bar(
+                    y=group_data['ETF_Ticker'],
+                    x=values,
+                    orientation='h',
+                    name=f'{weeks} Week',
+                    marker=dict(color=values, colorscale='RdYlGn', showscale=False),
+                    text=values.round(2),
+                    textposition='outside',
+                    customdata=customdata,
+                    hovertemplate=hovertemplate,
+                ),
+                row=row, col=col,
+            )
 
 
 def _print_source_selection(dataset_name, source):
@@ -803,6 +856,7 @@ def dashboard():
         df, file_date, _ = load_etf_data()
     except HTTPException as e:
         return f"<html><body><h1>Error: {e.detail}</h1></body></html>"
+    df, weekly_notice = _prepare_dashboard_weekly_data(df)
     
     # Parse date for display
     try:
@@ -836,14 +890,17 @@ def dashboard():
         
         # Create horizontal bar chart for performance comparison
         fig = make_subplots(
-            rows=2, cols=2,
+            rows=3, cols=2,
             subplot_titles=(
                 f'{group} - 1 Week Performance',
+                f'{group} - 2 Week Performance',
+                f'{group} - 3 Week Performance',
                 f'{group} - 1 Month Performance',
                 f'{group} - 6 Month Performance',
                 f'{group} - YTD Performance'
             ),
             specs=[[{"type": "bar"}, {"type": "bar"}],
+                   [{"type": "bar"}, {"type": "bar"}],
                    [{"type": "bar"}, {"type": "bar"}]]
         )
         
@@ -864,6 +921,11 @@ def dashboard():
             ),
             row=1, col=1
         )
+
+        _add_weekly_performance_traces(
+            fig, group_data, customdata,
+            '<b>%{y}</b><br>%{customdata[0]}<br>AUM: %{customdata[1]}<br>Performance: %{x:.2f}%<extra></extra>',
+        )
         
         # 1-Month Performance
         fig.add_trace(
@@ -880,7 +942,7 @@ def dashboard():
                 customdata=customdata,
                 hovertemplate='<b>%{y}</b><br>%{customdata[0]}<br>AUM: %{customdata[1]}<br>Performance: %{x:.2f}%<extra></extra>'
             ),
-            row=1, col=2
+            row=2, col=2
         )
         
         # 6-Month Performance
@@ -898,7 +960,7 @@ def dashboard():
                 customdata=customdata,
                 hovertemplate='<b>%{y}</b><br>%{customdata[0]}<br>AUM: %{customdata[1]}<br>Performance: %{x:.2f}%<extra></extra>'
             ),
-            row=2, col=1
+            row=3, col=1
         )
         
         # YTD Performance
@@ -916,7 +978,7 @@ def dashboard():
                 customdata=customdata,
                 hovertemplate='<b>%{y}</b><br>%{customdata[0]}<br>AUM: %{customdata[1]}<br>Performance: %{x:.2f}%<extra></extra>'
             ),
-            row=2, col=2
+            row=3, col=2
         )
         
         # Update layout
@@ -924,9 +986,11 @@ def dashboard():
         fig.update_xaxes(title_text="Performance (%)", row=1, col=2)
         fig.update_xaxes(title_text="Performance (%)", row=2, col=1)
         fig.update_xaxes(title_text="Performance (%)", row=2, col=2)
+        fig.update_xaxes(title_text="Performance (%)", row=3, col=1)
+        fig.update_xaxes(title_text="Performance (%)", row=3, col=2)
         
         fig.update_layout(
-            height=800,
+            height=1200,
             showlegend=False,
             title_text=f"{group} ETFs Performance Analysis",
             title_x=0.5,
@@ -1007,10 +1071,10 @@ def dashboard():
     avg_ytd = df['YTD_Performance_%'].mean()
     
     # Top 20 performers
-    top_20 = df.nlargest(20, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', 'AUM', '1_Week_Performance_%', '2_Week_Performance_%', '3_Week_Performance_%', '1_Month_Performance_%']]
+    top_20 = _top_performers(df, include_aum=True)
     
     # Create top performers table HTML
-    top_performers_html = top_20.to_html(index=False, classes='table table-striped', border=0)
+    top_performers_html = top_20.to_html(index=False, classes='table table-striped', border=0, na_rep='N/A')
     
     # Combine all graphs
     all_graphs = '\n'.join(graphs_html)
@@ -1150,6 +1214,7 @@ def dashboard():
             
             <div class="graph-container">
                 <h2>📊 Top 20 Performers (1-Week)</h2>
+                {weekly_notice}
                 {top_performers_html}
             </div>
             
@@ -1184,6 +1249,7 @@ def india_dashboard():
         df, file_date, _ = load_india_etf_data()
     except HTTPException as e:
         return f"<html><body><h1>Error: {e.detail}</h1></body></html>"
+    df, weekly_notice = _prepare_dashboard_weekly_data(df)
 
     # Parse date for display
     try:
@@ -1215,14 +1281,17 @@ def india_dashboard():
 
         # Create horizontal bar chart for performance comparison
         fig = make_subplots(
-            rows=2, cols=2,
+            rows=3, cols=2,
             subplot_titles=(
                 f'{group} - 1 Week Performance',
+                f'{group} - 2 Week Performance',
+                f'{group} - 3 Week Performance',
                 f'{group} - 1 Month Performance',
                 f'{group} - 6 Month Performance',
                 f'{group} - YTD Performance'
             ),
             specs=[[{"type": "bar"}, {"type": "bar"}],
+                   [{"type": "bar"}, {"type": "bar"}],
                    [{"type": "bar"}, {"type": "bar"}]]
         )
 
@@ -1244,6 +1313,11 @@ def india_dashboard():
             row=1, col=1
         )
 
+        _add_weekly_performance_traces(
+            fig, group_data, customdata,
+            '<b>%{y}</b><br>%{customdata[0]}<br>Performance: %{x:.2f}%<extra></extra>',
+        )
+
         # 1-Month Performance
         fig.add_trace(
             go.Bar(
@@ -1259,7 +1333,7 @@ def india_dashboard():
                 customdata=customdata,
                 hovertemplate='<b>%{y}</b><br>%{customdata[0]}<br>Performance: %{x:.2f}%<extra></extra>'
             ),
-            row=1, col=2
+            row=2, col=2
         )
 
         # 6-Month Performance
@@ -1277,7 +1351,7 @@ def india_dashboard():
                 customdata=customdata,
                 hovertemplate='<b>%{y}</b><br>%{customdata[0]}<br>Performance: %{x:.2f}%<extra></extra>'
             ),
-            row=2, col=1
+            row=3, col=1
         )
 
         # YTD Performance
@@ -1295,7 +1369,7 @@ def india_dashboard():
                 customdata=customdata,
                 hovertemplate='<b>%{y}</b><br>%{customdata[0]}<br>Performance: %{x:.2f}%<extra></extra>'
             ),
-            row=2, col=2
+            row=3, col=2
         )
 
         # Update layout
@@ -1303,9 +1377,11 @@ def india_dashboard():
         fig.update_xaxes(title_text="Performance (%)", row=1, col=2)
         fig.update_xaxes(title_text="Performance (%)", row=2, col=1)
         fig.update_xaxes(title_text="Performance (%)", row=2, col=2)
+        fig.update_xaxes(title_text="Performance (%)", row=3, col=1)
+        fig.update_xaxes(title_text="Performance (%)", row=3, col=2)
 
         fig.update_layout(
-            height=800,
+            height=1200,
             showlegend=False,
             title_text=f"{group} ETFs Performance Analysis",
             title_x=0.5,
@@ -1341,10 +1417,10 @@ def india_dashboard():
     avg_ytd = df['YTD_Performance_%'].mean()
 
     # Top 20 performers
-    top_20 = df.nlargest(20, '1_Week_Performance_%')[['ETF_Ticker', 'ETF_Name', 'Group', '1_Week_Performance_%', '2_Week_Performance_%', '3_Week_Performance_%', '1_Month_Performance_%']]
+    top_20 = _top_performers(df)
     
     # Create top performers table HTML
-    top_performers_html = top_20.to_html(index=False, classes='table table-striped', border=0)
+    top_performers_html = top_20.to_html(index=False, classes='table table-striped', border=0, na_rep='N/A')
 
     # Combine all graphs
     all_graphs = '\n'.join(graphs_html)
@@ -1442,6 +1518,7 @@ def india_dashboard():
 
             <div class="graph-container">
                 <h2>📊 Top 20 Performers (1-Week)</h2>
+                {weekly_notice}
                 {top_performers_html}
             </div>
 
